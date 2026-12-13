@@ -1,2 +1,58 @@
-# muster-releases
-Signed native Muster releases and installation instructions
+# Muster releases
+
+Muster runs GitHub Actions jobs on a pool of machines you own. This repository publishes installation instructions and signed Linux amd64 executables; the source repository is private. The executable contains compiled code, dashboard files, Kubernetes manifests, and policies.
+
+## Terms of use
+
+Copyright Swenor Consulting. All rights reserved. Invited users may install and use the published releases on machines they own or control, free of charge until further notice. No redistribution. Provided as is, without warranty.
+
+## First native install
+
+Use a dedicated amd64 Ubuntu 24.04 LTS or newer server with kernel 6.8 or newer, systemd, cgroup v2, AppArmor, and the nft-backed iptables alternatives. Use a directly reachable DNS name for the server, allow outbound HTTPS for GitHub and image downloads, and restrict TCP 6443 to trusted clients. The server needs `curl`, `openssh-client`, `ipset`, and kernel-matched `bpftool` 7.3 or newer. On Ubuntu 24.04 install the matching `linux-tools-$(uname -r)` package; on Ubuntu 26.04 install `bpftool`.
+
+Use a pool only for machines and projects under the same owner. Do not assign fork-triggered jobs to organization-level Muster runners, even with GitHub fork workflow approval. Exclude indirect triggers, including `pull_request_target` and downstream `workflow_run`. If you cannot exclude all fork paths before assignment, do not give that repository access to the runners.
+
+Create and install a GitHub App on the organization you want to serve. Grant it organization-level **Self-hosted runners: Read and write** and repository-level **Actions: Read**. Save its private key on the server in a mode-0600 file. Create `pool.yaml` with your organization, App ID, and installation ID:
+
+```yaml
+scope:
+  organizations: [my-org]
+sizes:
+  3c-16g: { memory: 16Gi, processors: 3, upTo: 8, disk: 24Gi }
+githubApp:
+  id: 123
+  installations:
+    my-org: 456
+  keyFile: /etc/muster/github-app.pem
+```
+
+Once [v0.1.0 is published](https://github.com/swenor-consulting/muster-releases/releases/tag/v0.1.0), run this from a directory only you can write, alongside `pool.yaml`. Replace `muster.example.com` with your control server's DNS name. The public key is pinned below; do not download another key with the release.
+
+```sh
+(
+  set -eu
+  release=v0.1.0
+  base="https://github.com/swenor-consulting/muster-releases/releases/download/$release"
+  work=$(mktemp -d ./.muster-release.XXXXXXXX)
+  trap 'rm -rf -- "$work"' EXIT
+  download() {
+    curl --disable --fail --silent --show-error --location \
+      --proto '=https' --proto-redir '=https' --max-time 300 --max-filesize 268435456 \
+      --output "$work/$1" "$base/$1"
+  }
+  download SHA256SUMS
+  download SHA256SUMS.sig
+  printf '%s\n' 'muster-release ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFe4DJqo3z0Q9RKp5Q3r8XgbKLP9QVbeRrGJ9DRysoTS' \
+    > "$work/allowed_signers"
+  ssh-keygen -Y verify -f "$work/allowed_signers" -I muster-release \
+    -n "muster-release-$release" -s "$work/SHA256SUMS.sig" < "$work/SHA256SUMS"
+  download muster-linux-amd64
+  (cd "$work" && sha256sum muster-linux-amd64) > "$work/observed"
+  cmp "$work/SHA256SUMS" "$work/observed"
+  chmod 0755 "$work/muster-linux-amd64"
+  ln -T -- "$work/muster-linux-amd64" ./muster
+  sudo ./muster install --address muster.example.com --config pool.yaml
+)
+```
+
+Keep the verified `./muster` for status and reconciliation. The bootstrap does not replace an existing `./muster`.
