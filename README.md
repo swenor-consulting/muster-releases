@@ -34,19 +34,25 @@ from Hosted and run:
 
 ```sh
 (
-  set -eC
-  : > muster-install.sh
+  set -eu
+  work=$(mktemp ./.muster-install.XXXXXXXX)
+  trap 'rm -f -- "$work"' EXIT
   status=$(curl --disable -fsS --proto '=https' --write-out '%{http_code}' \
-    --output muster-install.sh https://get.muster.swenor.app/vX.Y.Z)
-  [ "$status" = 200 ]
+    --output "$work" https://get.muster.swenor.app/vX.Y.Z)
+  if [ "$status" != 200 ]; then
+    printf 'Installer download returned HTTP %s, expected direct HTTP 200.\n' "$status" >&2
+    exit 1
+  fi
+  ln -T -- "$work" muster-install.sh
 )
 ```
 
-Proceed only if the download succeeds and returns HTTP 200 without a
-redirect. Read `muster-install.sh`, then run `sh ./muster-install.sh <KEY>` as
-your normal user, substituting the same single key. The script verifies the
-binary's signed checksum before using `sudo` for `muster add`. The signature
-covers the binary, not the script; the script itself can access your files.
+Proceed only if the command succeeds. It leaves `muster-install.sh` only
+after a successful direct download and refuses to replace an existing file.
+Read the new file, then run `sh ./muster-install.sh <KEY>` as your normal user,
+substituting the same single key. The script verifies the binary's signed
+checksum before using `sudo` for `muster add`. The signature covers the
+binary, not the script; the script itself can access your files.
 
 Keep normal HTTPS certificate checks enabled. The short command follows
 redirects and uses your curl settings, but the official URL must serve the
