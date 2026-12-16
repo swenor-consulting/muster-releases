@@ -6,6 +6,59 @@ Muster runs GitHub Actions jobs on a pool of machines you own. This repository p
 
 Copyright Swenor Consulting. All rights reserved. Invited users may install and use the published releases on machines they own or control, free of charge until further notice. No redistribution. Provided as is, without warranty.
 
+## Add a machine from Hosted Muster
+
+In **Your machines**, choose **+ Add New Machine**. If Hosted shows **View the
+script**, it should open the same versioned URL as the command, without the
+key. Compare the entire command before pasting it on the machine:
+
+```sh
+curl -fsSL https://get.muster.swenor.app/vX.Y.Z | sh -s -- <KEY>
+```
+
+Use the exact published version shown by Hosted. For an existing pool this is
+the version serving that pool, not necessarily the newest one. The path must
+be exactly `/vX.Y.Z`: three decimal numbers, no leading zeroes except `0`, and
+no extra path, escaping, query or fragment. After `--` there must be one space
+followed by one 32-character key made only of ASCII `A–Z` and `2–7`, with
+nothing else. Do not edit the command to force a different version.
+
+### Supported Hosted installers
+
+- [v0.3.0](https://get.muster.swenor.app/v0.3.0)
+
+### Download and inspect first
+
+In a directory only you can write, replace `vX.Y.Z` with the exact version
+from Hosted and run:
+
+```sh
+(
+  set -eC
+  : > muster-install.sh
+  status=$(curl --disable -fsS --proto '=https' --write-out '%{http_code}' \
+    --output muster-install.sh https://get.muster.swenor.app/vX.Y.Z)
+  [ "$status" = 200 ]
+)
+```
+
+Proceed only if the download succeeds and returns HTTP 200 without a
+redirect. Read `muster-install.sh`, then run `sh ./muster-install.sh <KEY>` as
+your normal user, substituting the same single key. The script verifies the
+binary's signed checksum before using `sudo` for `muster add`. The signature
+covers the binary, not the script; the script itself can access your files.
+
+Keep normal HTTPS certificate checks enabled. The short command follows
+redirects and uses your curl settings, but the official URL must serve the
+script directly. Do not use an unexpected URL, a redirect or settings that
+weaken certificate checks.
+
+Do not share the command or its key. The key can appear in shell history or the
+process list. It can add one machine and expires after 15 minutes. A complete
+piped script can start setup even if curl later reports an error. Check the
+terminal output and **Your machines** before trying again; if setup is already
+recorded, use the local recovery instructions instead of redeeming another key.
+
 ## First native install
 
 Use a dedicated amd64 Ubuntu 24.04 LTS or newer server with kernel 6.8 or newer, systemd, cgroup v2, AppArmor, and the nft-backed iptables alternatives. Use a directly reachable DNS name for the server, allow outbound HTTPS for GitHub and image downloads, and restrict TCP 6443 to trusted clients. The server needs `curl`, `openssh-client`, `ipset`, and kernel-matched `bpftool` 7.3 or newer. On Ubuntu 24.04 install the matching `linux-tools-$(uname -r)` package; on Ubuntu 26.04 install `bpftool`.

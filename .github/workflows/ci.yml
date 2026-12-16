@@ -1,0 +1,34 @@
+name: Release documentation
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Check supported installer links
+        shell: bash
+        run: |
+          links=$(sed -n '/^### Supported Hosted installers$/,/^#/ { /^#/d; /^$/d; p; }' README.md)
+          test -n "$links"
+          version='v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)'
+          link="^- \\[($version)\\]\\(https://get\\.muster\\.swenor\\.app/($version)\\)$"
+          while IFS= read -r line; do
+            if ! [[ $line =~ $link && ${BASH_REMATCH[1]} == "${BASH_REMATCH[5]}" ]]; then
+              echo 'Expected a supported version linked to its exact HTTPS installer.' >&2
+              exit 1
+            fi
+            url="https://get.muster.swenor.app/${BASH_REMATCH[1]}"
+            status=$(curl --disable -fsS --proto '=https' --max-time 20 \
+              --output /dev/null --write-out '%{http_code}' "$url")
+            if [[ $status != 200 ]]; then
+              printf '%s returned HTTP %s, expected direct HTTP 200.\n' "$url" "$status" >&2
+              exit 1
+            fi
+            printf '%s: HTTP 200 over verified TLS\n' "$url"
+          done <<< "$links"
