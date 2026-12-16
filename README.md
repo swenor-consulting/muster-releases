@@ -8,6 +8,10 @@ Copyright Swenor Consulting. All rights reserved. Invited users may install and 
 
 ## Add a machine from Hosted Muster
 
+On the machine, sign in as your normal user. For either method below, work
+from a directory only you can write, such as a private directory in your
+home. Do not run these commands from a shared writable directory.
+
 In **Your machines**, choose **+ Add New Machine**. If Hosted shows **View the
 script**, it should open the same versioned URL as the command, without the
 key. Compare the entire command before pasting it on the machine:
@@ -29,8 +33,7 @@ nothing else. Do not edit the command to force a different version.
 
 ### Download and inspect first
 
-In a directory only you can write, replace `vX.Y.Z` with the exact version
-from Hosted and run:
+Replace `vX.Y.Z` with the exact version from Hosted and run:
 
 ```sh
 (
