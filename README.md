@@ -29,6 +29,7 @@ nothing else. Do not edit the command to force a different version.
 
 ### Supported Hosted installers
 
+- [v0.5.0](https://get.muster.swenor.app/v0.5.0)
 - [v0.4.0](https://get.muster.swenor.app/v0.4.0)
 - [v0.3.0](https://get.muster.swenor.app/v0.3.0)
 
