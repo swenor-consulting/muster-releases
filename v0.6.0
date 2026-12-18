@@ -1,0 +1,89 @@
+#!/bin/sh
+install_muster() {
+  set +ax
+  set -eu
+  export LC_ALL=C
+  umask 077
+
+  if [ "$#" -ne 1 ] || [ "${#1}" -ne 32 ]; then
+    echo 'Expected one 32-character add-machine key (A–Z, 2–7).' >&2
+    exit 2
+  fi
+  case "$1" in
+    *[!A-Z2-7]*) echo 'Expected one 32-character add-machine key (A–Z, 2–7).' >&2; exit 2 ;;
+  esac
+  work=
+  note=other
+  finish() {
+    if [ -n "$work" ] && [ -e "$work/.muster-add-started" ]; then note=; fi
+    if [ "$1" -ne 0 ] && [ -n "$note" ] && command -v curl >/dev/null &&
+       proof=$(printf 'muster-machine-add/v1/note\000%s' "$2" | sha256sum 2>/dev/null); then
+      printf '{"proof":"%s","reason":"%s"}' "${proof%% *}" "$note" |
+        curl --disable --silent --proto '=https' --max-time 1 --output /dev/null \
+          --header 'Content-Type: application/json' --data-binary @- \
+          'https://muster.swenor.app/api/v1/machine-add/note' || :
+    fi
+    if [ -n "$work" ]; then rm -rf -- "$work"; fi
+  }
+  trap 'finish "$?" "$1"' EXIT
+  if [ "$(uname -sm)" != 'Linux x86_64' ]; then
+    note=not-supported
+    echo 'Muster installation requires Linux on an x86-64 machine.' >&2
+    exit 1
+  fi
+  if [ "$(id -u)" -eq 0 ]; then
+    echo 'Run the installer as your normal user. Only muster add uses sudo.' >&2
+    exit 1
+  fi
+  for tool in curl ssh-keygen sha256sum cmp sudo; do
+    if ! command -v "$tool" >/dev/null; then
+      printf 'Muster installation requires %s. Install it and try again.\n' "$tool" >&2
+      exit 1
+    fi
+  done
+
+  release='v0.6.0'
+  base="https://github.com/swenor-consulting/muster-releases/releases/download/$release"
+  work=$(mktemp -d "$(pwd -P)/.muster-release.XXXXXXXX")
+  download() {
+    curl --disable --fail --silent --show-error --location \
+      --proto '=https' --proto-redir '=https' --max-time 300 --max-filesize 268435456 \
+      --output "$work/$1" "$base/$1"
+  }
+  printf 'Muster %s: downloading signed release.\n' "$release"
+  download_start=$(date +%s)
+  download SHA256SUMS
+  download SHA256SUMS.sig
+  verify_start=$(date +%s)
+  printf '%s\n' 'muster-release ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFe4DJqo3z0Q9RKp5Q3r8XgbKLP9QVbeRrGJ9DRysoTS' > "$work/allowed_signers"
+  ssh-keygen -Y verify -f "$work/allowed_signers" -I muster-release \
+    -n "muster-release-$release" -s "$work/SHA256SUMS.sig" < "$work/SHA256SUMS"
+  binary_start=$(date +%s)
+  download muster-linux-amd64
+  checksum_start=$(date +%s)
+  printf 'Muster %s: release downloaded (%ss).\n' "$release" \
+    "$((verify_start - download_start + checksum_start - binary_start))"
+  (cd "$work" && sha256sum muster-linux-amd64) > "$work/observed"
+  if ! cmp -s "$work/SHA256SUMS" "$work/observed"; then
+    echo 'Muster binary checksum does not match the signed release.' >&2
+    exit 1
+  fi
+  verified=$(date +%s)
+  mv -- "$work/muster-linux-amd64" "$work/muster"
+  chmod 0700 "$work/muster"
+  printf 'Muster %s: signature and checksum verified (%ss).\n' "$release" \
+    "$((binary_start - verify_start + verified - checksum_start))"
+  cd "$work"
+  # A launched keyed add owns its reporting. If sudo cannot launch it,
+  # leave the generic note enabled for the exit trap.
+  if printf '%s\n' "$1" | sudo ./muster add --installer-handoff; then
+    return 0
+  else
+    status=$?
+  fi
+  if [ "$status" -eq 3 ]; then
+    return 1
+  fi
+  return "$status"
+}
+( install_muster "$@" )
