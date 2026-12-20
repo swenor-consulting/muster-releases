@@ -151,6 +151,14 @@ piped script can start setup even if curl later reports an error. Check the
 terminal output and **Your machines** before trying again; if setup is already
 recorded, use the local recovery instructions instead of redeeming another key.
 
+### Continue an interrupted Hosted setup
+
+If local setup stops after Hosted confirmed admission, run
+`sudo /var/lib/muster-machine-add/muster add` with no key if prompted to
+continue. If the command could not confirm the one-off NetBird login, continue
+only once the peer connects. Neither one-off key is submitted again. If Hosted
+admission is uncertain, check **Your machines** before requesting a new command.
+
 ### Remove a machine added from Hosted Muster
 
 Remove the other machines before removing the main machine.
