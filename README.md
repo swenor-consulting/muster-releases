@@ -122,3 +122,53 @@ Once [v0.1.0 is published](https://github.com/swenor-consulting/muster-releases/
 ```
 
 Keep the verified `./muster` for status and reconciliation. The bootstrap does not replace an existing `./muster`.
+
+## Upgrade a joined pool
+
+These steps apply to an enrolled native pool without an artifact store, cache
+budget, or cache reservation. Before preparing maintenance credentials, stop
+if a dedicated privileged Docker worker is still joined, even if withdrawn.
+Remove it using the serving release's procedure before upgrading. Never copy a
+pool kubeconfig to that worker.
+
+Use these steps only when the target release supports an in-place upgrade from
+your installed release and retains the installed k3s and Cilium versions.
+Complete any target release prerequisites before the first `install`. If you
+cannot confirm the upgrade path, or an upgrade is already open, stop before
+running an install or join. This is not a migration or reinstall procedure.
+
+1. Keep the serving binary and a verified backup. Keep the same `pool.yaml`,
+   install arguments, and worker settings throughout. Do not add or remove
+   nodes or run cache maintenance until the upgrade finishes.
+2. On each machine, in a directory only trusted users can write, fetch the
+   target binary using the serving build. Replace `vX.Y.Z` with the exact
+   supported target version:
+
+   ```sh
+   ./muster release fetch vX.Y.Z --output ./muster-next
+   ```
+
+   Fetch verifies the signed release and checksum and does not replace
+   an existing file or run the target binary.
+3. On the main machine, run `sudo ./muster-next install` with the same
+   arguments and configuration as the serving install. Wait for it to finish.
+4. On each worker, one at a time, run the target build with the pool's
+   authorized maintenance kubeconfig:
+
+   ```sh
+   sudo ./muster-next join --kubeconfig /root/muster-pool.kubeconfig
+   ```
+
+   For this uncached native procedure, use a delegated kubeconfig with the
+   pool CA. It needs to list Nodes and pods, get the control and worker Nodes,
+   patch the worker Node, and read the machine-agent DaemonSet and
+   `muster-overlay-probe` Deployment. In namespace `muster`, allow get and
+   update on the `muster-upgrade` Lease. Keep the kubeconfig root-owned with
+   mode `0600`; delete the worker copy immediately after the command. No join
+   token is needed. Wait for each worker's step to finish before starting the next.
+5. On the main machine, repeat the target `install` with those same arguments
+   to change the dashboard revision.
+
+Use `muster status` to see the recorded phase. If a command stops before its
+step finishes, preserve that phase and both binaries. Resolve the interrupted
+step before retrying; do not run `install` or `join` from the older binary.
