@@ -73,9 +73,14 @@ Compare the pool's App with GitHub's Install page:
 - Repository — Metadata: Read
 - Repository — Contents: Read (only if the pool needs it for a Kamal deploy size or the compiler cache writer)
 
-Do not approve any other permissions. Start from the pool in Hosted Muster, or
-from the address printed by the install command on your own machine. This list
-is for an organization App, not a separately configured personal-account App.
+Install only your own pool's App. Start from **Add GitHub App** (or **Connect
+GitHub** on first visit) for a pool whose first machine you added yourself,
+or from the address printed by the install command on your own machine.
+On GitHub, check that you are installing the App you just created for this pool
+on the organization you chose, not an existing App someone else tells you to
+install. Matching permissions alone do not identify the App. Do not approve any
+other permissions. This list is for an organization App, not a separately
+configured personal-account App.
 
 GitHub sign-in asks only for read-only access to organizations and teams.
 Do not approve a sign-in page that asks for anything else.
