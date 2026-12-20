@@ -106,8 +106,23 @@ Never enter a secret, token, password, code, or an address shown by a command
 or your browser into a page that asks for it. Hosted Muster does not ask you
 to paste any of those.
 
+### Add GitHub organization
+
+Use **Add GitHub organization** in Hosted Muster to connect a further
+organization to a pool on v0.8.0 or later. Compare the permissions above before
+approving the App on GitHub.
+
+After installing a further organization's App on GitHub, run
+`sudo muster confirm-github-app` in a terminal on the main machine. Check
+the organization, App, and installation it displays before typing `yes`.
+The pool cannot take jobs for that organization until you confirm it.
+To remove it later, remove the organization from `scope.organizations` and
+its entry from `githubOrganizationApps`, then run `sudo muster install` with
+the updated pool configuration. This does not disconnect the other Apps.
+
 ### Supported Hosted installers
 
+- [v0.8.0](https://get.muster.swenor.app/v0.8.0)
 - [v0.7.0](https://get.muster.swenor.app/v0.7.0)
 - [v0.6.0](https://get.muster.swenor.app/v0.6.0)
 - [v0.5.0](https://get.muster.swenor.app/v0.5.0)
@@ -162,6 +177,15 @@ admission is uncertain, check **Your machines** before requesting a new command.
 ### Remove a machine added from Hosted Muster
 
 Remove the other machines before removing the main machine.
+
+For a reachable worker, use **Let it finish, then remove** if the removal
+guide offers it. Run the `withdraw` step below on the main machine when
+prompted. Wait for the guide to confirm that assigned jobs have finished.
+Stop and disable `k3s-agent.service` on the worker when prompted, then choose
+**Confirm guided removal**. After Hosted confirms removal, run the local
+cleanup command below. If the guide cannot get a current check-in, do not
+follow earlier stop instructions. Use the README steps below if guided
+removal is not available.
 
 - **Main machine:** save any changes to the generated pool file, then run
   `uninstall` with sudo from the verified build currently serving the pool.
@@ -315,3 +339,12 @@ running an install or join. This is not a migration or reinstall procedure.
 Use `muster status` to see the recorded phase. If a command stops before its
 step finishes, preserve that phase and both binaries. Resolve the interrupted
 step before retrying; do not run `install` or `join` from the older binary.
+
+### Restore Hosted board reads after upgrading to v0.8.0
+
+When you upgrade from a version without the site's wait comparison for adding
+a machine or memory, or without workflow file links for finished jobs,
+check-ins continue, but Hosted Muster cannot read your live board until you
+accept the new notice. On the main machine, run `sudo muster link --enable-reads`
+and type `yes` to restore reads. Pools newly linked on v0.8.0 use the new notice
+when they link.
