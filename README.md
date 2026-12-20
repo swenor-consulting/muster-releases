@@ -27,6 +27,85 @@ no extra path, escaping, query or fragment. After `--` there must be one space
 followed by one 32-character key made only of ASCII `A–Z` and `2–7`, with
 nothing else. Do not edit the command to force a different version.
 
+### Before you paste the command
+
+Use an amd64 machine running Ubuntu 24.04 LTS or newer, with kernel 6.8 or
+newer, systemd, cgroup v2, AppArmor, and the nft-backed iptables alternatives.
+You need `curl`, `sudo`, and outbound HTTPS. Existing Kubernetes or another
+CNI is not supported. No DNS name is needed.
+
+Before adding, configure and enable UFW yourself with default-deny incoming.
+For stock OpenSSH, run `sudo ufw allow OpenSSH` before `sudo ufw enable` to keep
+remote access; for a custom SSH service, allow its actual endpoint instead.
+The command stops if UFW is inactive and does not change UFW settings.
+
+On the main machine, permit system pods from `10.42.0.0/16` to reach the local
+API and kubelet, and allow pod forwarding. Keep UFW and its existing rules enabled:
+
+```sh
+sudo ufw allow proto tcp from 10.42.0.0/16 to any port 6443,10250
+sudo ufw route allow from 10.42.0.0/16
+```
+
+On each later machine, allow required system pods from `10.42.0.0/16` to reach
+the kubelet on TCP 10250 and allow their forwarding on the actual Cilium pod
+paths. With UFW:
+
+```sh
+sudo ufw allow proto tcp from 10.42.0.0/16 to any port 10250
+sudo ufw route allow from 10.42.0.0/16
+```
+
+Prevent spoofed Pod CIDR sources on the physical network. On the main machine
+and each later machine, also allow inbound VXLAN only after Cilium has
+decrypted it:
+
+```sh
+sudo ufw allow in on cilium_wg0 proto udp to any port 8472
+```
+
+Do not allow UDP 8472 on `muster0` or on a physical interface.
+
+The main machine needs at least two CPUs, room for a 1 GiB job after system
+reservations, and at least 4 GiB of allocatable temporary storage for the
+starting job size. For first-time GitHub App setup, use a physical main machine
+or a VM with hardware virtualization.
+
+A later machine needs a hostname of at most 63 characters, and the same Ubuntu,
+kernel and AppArmor setup as the main machine. Check for `ipset`, `iproute2`,
+`nftables`, `iptables`, `apparmor`, `curl` and `wireguard-tools`. For `bpftool`,
+use `linux-tools-$(uname -r)` on Ubuntu 24.04 or `bpftool` on Ubuntu 26.04 and
+newer. Existing Docker bridges, published ports and containers can stay in use.
+You do not copy a join credential or run a command on the main machine to add
+a later machine.
+
+### Check the GitHub pages
+
+Compare the pool's App with GitHub's Install page:
+
+- Organization — Self-hosted runners: Read and write
+- Repository — Actions: Read
+- Repository — Metadata: Read
+- Repository — Contents: Read (only if the pool needs it for a Kamal deploy size or the compiler cache writer)
+
+Install only your own pool's App. Start from **Add GitHub App** (or **Connect
+GitHub** on first visit) for a pool whose first machine you added yourself,
+or from the address printed by the install command on your own machine.
+On GitHub, check that you are installing the App you just created for this pool
+on the organization you chose, not an existing App someone else tells you to
+install. Matching permissions alone do not identify the App. Do not approve any
+other permissions. This list is for an organization App, not a separately
+configured personal-account App.
+
+GitHub sign-in asks only for read-only access to organizations and teams.
+Do not approve a sign-in page that asks for anything else.
+
+Compare commands with this README before running them. The add-machine command
+is the only one with a version and a one-time value supplied by the site.
+Never enter a secret, token, password, code, or an address shown by a command
+or your browser into a page that asks for it. Hosted Muster does not ask you
+to paste any of those.
+
 ### Supported Hosted installers
 
 - [v0.7.0](https://get.muster.swenor.app/v0.7.0)
@@ -71,6 +150,62 @@ process list. It can add one machine and expires after 15 minutes. A complete
 piped script can start setup even if curl later reports an error. Check the
 terminal output and **Your machines** before trying again; if setup is already
 recorded, use the local recovery instructions instead of redeeming another key.
+
+### Remove a machine added from Hosted Muster
+
+Remove the other machines before removing the main machine.
+
+- **Main machine:** save any changes to the generated pool file, then run
+  `uninstall` with sudo from the verified build currently serving the pool.
+  Run `sudo /var/lib/muster-machine-add/muster uninstall` only if you have not
+  upgraded since setup. Uninstall the main machine before removing it in
+  **Your machines** or rebooting it during offboarding.
+- **Reachable Hosted worker:** on the main machine, run `withdraw --node NODE`
+  with sudo from the verified build currently serving the pool. If the main
+  machine has not been upgraded since setup, run
+  `sudo /var/lib/muster-machine-add/muster withdraw --node NODE`.
+  Use the exact Kubernetes Node name.
+  Keep the worker agent running while its jobs finish. On the main machine,
+  wait until this shows no unfinished runner pods:
+
+  ```sh
+  sudo k3s kubectl get pods -A -l app.kubernetes.io/component=runner \
+    --field-selector spec.nodeName=NODE,status.phase!=Succeeded,status.phase!=Failed
+  ```
+
+  Stop and disable the worker agent with
+  `sudo systemctl disable --now k3s-agent.service`. Use **Remove machine** in
+  **Your machines**, then run
+  `sudo /var/lib/muster-machine-add/muster leave --local-cleanup` on the worker.
+  Coordinated leave is not available for Hosted-added workers. If local cleanup
+  reports remaining runtime processes, reboot with the old agent disabled and
+  retry local cleanup.
+- **Unreachable worker or incomplete setup:** use **Remove machine** in
+  **Your machines**. If the machine becomes reachable before removal, drain it
+  first if it has joined the pool. If a lost worker's runner Pods are stuck
+  terminating, verify the host is powered off and follow the
+  [non-graceful shutdown steps](#non-graceful-shutdown-steps) before retrying
+  **Remove machine**. Before reusing a forgotten worker, stop and disable its
+  old agent and run the local cleanup above.
+
+If removal is pending, bring every other machine in that pool online and retry.
+If another machine is permanently lost, remove it too, then retry the original
+removal once the lost machine's Node is gone. An unverified offline machine
+still in the pool cannot count as confirmation.
+
+#### Non-graceful shutdown steps
+
+If a dead worker's pods stay terminating, first verify that the host is
+powered off, not just unreachable or rebooting, and keep it off. Then use
+Kubernetes' [non-graceful shutdown procedure](https://kubernetes.io/docs/concepts/cluster-administration/node-shutdown/#non-graceful-node-shutdown)
+to let Kubernetes terminate its pods and detach their volumes:
+
+```sh
+sudo k3s kubectl taint node NODE node.kubernetes.io/out-of-service=nodeshutdown:NoExecute
+```
+
+Wait for Kubernetes and ARC to finish reconciliation before retrying. Do not
+clear ARC finalizers.
 
 ## First native install
 
