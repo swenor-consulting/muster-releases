@@ -112,6 +112,12 @@ Use **Add GitHub organization** in Hosted Muster to connect a further
 organization to a pool on v0.8.0 or later. Compare the permissions above before
 approving the App on GitHub.
 
+In the steps below, use the verified `muster` binary currently serving the
+pool. If you have not upgraded since setting the main machine up from Hosted,
+run `sudo /var/lib/muster-machine-add/muster confirm-github-app` and use the
+same absolute path for `install`. The Hosted installer does not put `muster`
+on your PATH.
+
 After installing a further organization's App on GitHub, run
 `sudo muster confirm-github-app` in a terminal on the main machine. Check
 the organization, App, and installation it displays before typing `yes`.
@@ -345,6 +351,8 @@ step before retrying; do not run `install` or `join` from the older binary.
 When you upgrade from a version without the site's wait comparison for adding
 a machine or memory, or without workflow file links for finished jobs,
 check-ins continue, but Hosted Muster cannot read your live board until you
-accept the new notice. On the main machine, run `sudo muster link --enable-reads`
-and type `yes` to restore reads. Pools newly linked on v0.8.0 use the new notice
-when they link.
+accept the new notice. On the main machine, run `link --enable-reads` with sudo
+using the verified v0.8.0 binary that serves your pool, then type `yes`.
+For example, if you installed from a verified `./muster-next` and still use
+that file, run `sudo ./muster-next link --enable-reads` from its directory.
+Pools newly linked on v0.8.0 use the new notice when they link.
