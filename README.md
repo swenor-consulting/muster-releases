@@ -39,13 +39,28 @@ For stock OpenSSH, run `sudo ufw allow OpenSSH` before `sudo ufw enable` to keep
 remote access; for a custom SSH service, allow its actual endpoint instead.
 The command stops if UFW is inactive and does not change UFW settings.
 
-Allow required system pods from `10.42.0.0/16` to reach TCP 10250 and allow their
-forwarding on the actual Cilium pod paths. Prevent spoofed Pod CIDR sources on
-the physical network. With UFW:
+On the main machine, permit system pods from `10.42.0.0/16` to reach the local
+API and kubelet, and allow pod forwarding. Keep UFW and its existing rules enabled:
+
+```sh
+sudo ufw allow proto tcp from 10.42.0.0/16 to any port 6443,10250
+sudo ufw route allow from 10.42.0.0/16
+```
+
+On each later machine, allow required system pods from `10.42.0.0/16` to reach
+the kubelet on TCP 10250 and allow their forwarding on the actual Cilium pod
+paths. With UFW:
 
 ```sh
 sudo ufw allow proto tcp from 10.42.0.0/16 to any port 10250
 sudo ufw route allow from 10.42.0.0/16
+```
+
+Prevent spoofed Pod CIDR sources on the physical network. On the main machine
+and each later machine, also allow inbound VXLAN only after Cilium has
+decrypted it:
+
+```sh
 sudo ufw allow in on cilium_wg0 proto udp to any port 8472
 ```
 
