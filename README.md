@@ -126,12 +126,16 @@ Keep the verified `./muster` for status and reconciliation. The bootstrap does n
 ## Upgrade a joined pool
 
 These steps apply to an enrolled native pool without an artifact store, cache
-budget, or cache reservation. Use them only when the target release supports an in-place
-upgrade from your installed release and retains the installed k3s and Cilium
-versions. If you cannot confirm that path, or an upgrade is already open, stop
-and confirm the steps for your pool before proceeding. This is not a migration
-or reinstall procedure. Do not copy maintenance credentials to a dedicated
-privileged Docker worker.
+budget, or cache reservation. Before preparing maintenance credentials, stop
+if a dedicated privileged Docker worker is still joined, even if withdrawn.
+Remove it using the serving release's procedure before upgrading. Never copy a
+pool kubeconfig to that worker.
+
+Use these steps only when the target release supports an in-place upgrade from
+your installed release and retains the installed k3s and Cilium versions.
+Complete any target release prerequisites before the first `install`. If you
+cannot confirm the upgrade path, or an upgrade is already open, stop before
+running an install or join. This is not a migration or reinstall procedure.
 
 1. Keep the serving binary and a verified backup. Keep the same `pool.yaml`,
    install arguments, and worker settings throughout. Do not add or remove
@@ -155,9 +159,13 @@ privileged Docker worker.
    sudo ./muster-next join --kubeconfig /root/muster-pool.kubeconfig
    ```
 
-   Keep the kubeconfig root-owned with mode `0600`; delete the worker copy
-   immediately after the command. No join token is needed. Wait for each
-   worker's step to finish before starting the next.
+   For this uncached native procedure, use a delegated kubeconfig with the
+   pool CA. It needs to list Nodes and pods, get the control and worker Nodes,
+   patch the worker Node, and read the machine-agent DaemonSet and
+   `muster-overlay-probe` Deployment. In namespace `muster`, allow get and
+   update on the `muster-upgrade` Lease. Keep the kubeconfig root-owned with
+   mode `0600`; delete the worker copy immediately after the command. No join
+   token is needed. Wait for each worker's step to finish before starting the next.
 5. On the main machine, repeat the target `install` with those same arguments
    to change the dashboard revision.
 
