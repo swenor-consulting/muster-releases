@@ -37,7 +37,21 @@ CNI is not supported. No DNS name is needed.
 Before adding, configure and enable UFW yourself with default-deny incoming.
 For stock OpenSSH, run `sudo ufw allow OpenSSH` before `sudo ufw enable` to keep
 remote access; for a custom SSH service, allow its actual endpoint instead.
-The command stops if UFW is inactive and does not change UFW settings.
+The command stops before using your one-time key if UFW is inactive.
+
+For **v0.9.0 and later**, that is all you need to do in UFW. The command also
+checks that the incoming default is deny. The Hosted installer adds the
+narrow IPv4 rules it needs for the pool, and local
+uninstall or leave removes only rules added by Muster. Existing rules,
+including equivalent rules you added for an older release, stay in place.
+Pause other tools that change UFW while adding, upgrading, or removing a
+machine. Manual native install and join still use operator-managed firewall
+rules.
+
+#### Extra UFW rules for v0.8.0 and earlier
+
+If the Hosted command is pinned to v0.8.0 or earlier, add the following
+rules yourself. Do not remove them just because you upgrade.
 
 On the main machine, permit system pods from `10.42.0.0/16` to reach the local
 API and kubelet, and allow pod forwarding. Keep UFW and its existing rules enabled:
@@ -65,6 +79,8 @@ sudo ufw allow in on cilium_wg0 proto udp to any port 8472
 ```
 
 Do not allow UDP 8472 on `muster0` or on a physical interface.
+
+#### Main and worker requirements
 
 The main machine needs at least two CPUs, room for a 1 GiB job after system
 reservations, and at least 4 GiB of allocatable temporary storage for the
@@ -128,6 +144,7 @@ the updated pool configuration. This does not disconnect the other Apps.
 
 ### Supported Hosted installers
 
+- [v0.9.0](https://get.muster.swenor.app/v0.9.0)
 - [v0.8.0](https://get.muster.swenor.app/v0.8.0)
 - [v0.7.0](https://get.muster.swenor.app/v0.7.0)
 - [v0.6.0](https://get.muster.swenor.app/v0.6.0)
