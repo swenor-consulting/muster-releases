@@ -1,52 +1,70 @@
 # Muster releases
 
-Muster runs GitHub Actions jobs on a pool of machines you own. This repository publishes installation instructions and signed Linux amd64 executables; the source repository is private. The executable contains compiled code, dashboard files, Kubernetes manifests, and policies.
+Muster runs GitHub Actions on a pool of Linux machines you own. Start with one main machine; add workers when you need more room. This guide covers v1.0.
 
-## Terms of use
+## Contents
 
-Copyright Swenor Consulting. All rights reserved. Invited users may install and use the published releases on machines they own or control, free of charge until further notice. No redistribution. Provided as is, without warranty.
+- [Start a pool](#add-a-machine-from-hosted-muster) · [Run your first job](#run-your-first-job) · [Connect GitHub](#connect-github)
+- [Job sizes](#choose-job-sizes) · [More machines](#add-more-machines) · [Storage](#set-up-storage-and-pass-a-file-between-jobs) · [Deploy](#deploy-runners)
+- [`muster run`](#run-a-command-on-the-pool) · [Watch and troubleshoot](#watch-the-pool-and-solve-common-problems) · [Pause or remove a machine](#pause-resume-or-take-out-a-machine)
+- [Upgrade](#upgrade-a-joined-pool) · [Uninstall](#uninstall-the-pool) · [Upgrade recovery](#recover-an-interrupted-upgrade) · [Personal App recovery](#restore-a-personal-github-app-after-reinstall)
+- [Limits](#limits) · [Verify downloads](#verify-a-download-by-hand) · [Terms of use](#terms-of-use)
+
+## Your first hour
+
+1. Check [what you need](#what-you-need).
+2. [Prepare your main machine](#before-you-paste-the-command).
+3. Sign in to [Muster Hosted](https://muster.swenor.app/).
+4. [Add the main machine](#add-a-machine-from-hosted-muster).
+5. [Find its serving command](#use-the-serving-command).
+6. [Connect your organization](#add-github-organization) or [a personal repository](#connect-personal-repositories).
+7. [Copy a native job-size label](#choose-job-sizes).
+8. [Commit and run your first job](#run-your-first-job).
+9. Have the pool owner [enable development runs and issue access](#pool-owner-enable-runs-and-give-access).
+10. On your Linux amd64 development machine, [run a command](#developer-get-the-program-and-run-a-command).
+
+## What you need
+
+Check these before you create a pool.
+
+1. Open [Muster Hosted](https://muster.swenor.app/) and choose **Sign in with GitHub** using the account your inviter expects. If you see **Waiting for approval**, ask the inviter to activate that account.
+2. Choose a machine you control: Ubuntu 24.04 LTS or newer, Linux amd64, kernel 6.8 or newer, systemd, cgroup v2, AppArmor, and nft-backed iptables. It must not be running Kubernetes or another CNI.
+3. Have outbound HTTPS and `sudo`, `curl`, `openssh-client`, `coreutils`, `diffutils` and UFW. The signed setup command needs `ssh-keygen`, `sha256sum` and `cmp` before it can run Muster. On a minimal Ubuntu image, also check `iproute2`, `nftables`, `iptables` and `apparmor`; Ubuntu usually includes them. During setup Muster checks for missing host tools and installs the packages it identifies: `ipset`, `wireguard-tools`, the kernel's `bpftool` (`linux-tools-$(uname -r)` on Ubuntu 24.04; `bpftool` from Ubuntu 26.04), and any missing packaged networking or AppArmor tools. If APT cannot supply a package, fix the package error and follow the printed resume command.
+4. Reserve at least two CPUs, space for a 1 GiB job after system reservations and 4 GiB of allocatable temporary storage. `uname -r`, `stat -fc %T /sys/fs/cgroup` (expect `cgroup2fs`), `sudo aa-status` and `iptables --version` (expect `nf_tables`) help check the host. For first-time GitHub App setup, use a physical main machine or a VM with hardware virtualization, even for native jobs. Hosted enables isolated Docker by default on capable machines: plan for about 100 GiB free on `/` (budget a 120 GiB disk or larger; check `df -h /`). With less space, select **Add without isolated Docker** before copying the command. If the first command is already on screen, open **Trouble with the command?**, select that option, and choose **Make a new command** before using it.
+5. Pick a GitHub repository you can manage or ask the organization owner to make the connection.
+
+**You should see:** a working Hosted sign-in and a usable shell with sudo on the machine.
+
+**If not:** ask your inviter for Hosted access or choose another machine. The setup command is not a way to request an invitation.
 
 ## Add a machine from Hosted Muster
 
-On the machine, sign in as your normal user. For either method below, work
-from a directory only you can write, such as a private directory in your
-home. Do not run these commands from a shared writable directory.
+Use this to start a new pool; to extend an existing pool, [add a worker](#add-more-machines).
 
-In **Your machines**, choose **+ Add New Machine**. If Hosted shows **View the
-script**, it should open the same versioned URL as the command, without the
-key. Compare the entire command before pasting it on the machine:
+1. [Prepare the main machine](#before-you-paste-the-command).
+2. Open **Your machines** in Hosted.
+3. Choose **+ Add New Machine**.
+4. Choose **New pool** or **Start a new pool** if selections are shown. On a first enrollment with no pools and only **Add machine**, you are adding the first main; don't choose an existing pool's **Add machine**.
+5. [Run the copied command on the main machine](#run-the-command-on-the-main-machine).
 
-```sh
-curl -fsSL https://get.muster.swenor.app/vX.Y.Z | sh -s -- <KEY>
-```
+**You should see:** **Machine added** and a current **Ready** report in **Your machines**.
 
-Use the exact published version shown by Hosted. For an existing pool this is
-the version serving that pool, not necessarily the newest one. The path must
-be exactly `/vX.Y.Z`: three decimal numbers, no leading zeroes except `0`, and
-no extra path, escaping, query or fragment. After `--` there must be one space
-followed by one 32-character key made only of ASCII `A–Z` and `2–7`, with
-nothing else. Do not edit the command to force a different version.
+**If not:** read the terminal result before getting another command. **Waiting for a machine check-in** means Hosted has no current report; **Your machine is not ready yet** means it has a report but readiness is pending. A transfer error does not prove setup did not start. If given a key-free resume command, [continue the interrupted setup](#continue-an-interrupted-hosted-setup).
 
 ### Before you paste the command
 
-Use an amd64 machine running Ubuntu 24.04 LTS or newer, with kernel 6.8 or
-newer, systemd, cgroup v2, AppArmor, and the nft-backed iptables alternatives.
-You need `curl`, `sudo`, and outbound HTTPS. Existing Kubernetes or another
-CNI is not supported. No DNS name is needed.
+Prepare the host firewall without losing your shell access.
 
-Before adding, configure and enable UFW yourself with default-deny incoming.
-For stock OpenSSH, run `sudo ufw allow OpenSSH` before `sudo ufw enable` to keep
-remote access; for a custom SSH service, allow its actual endpoint instead.
-The command stops before using your one-time key if UFW is inactive.
+1. If UFW is missing, install it with `sudo apt-get install ufw`.
+2. Allow your actual SSH endpoint first. On stock OpenSSH: `sudo ufw allow OpenSSH`. For a custom port, use the port in your current SSH command (or ask your machine administrator); for example, `sudo ufw allow 2222/tcp` only if you really use 2222.
+3. Run `sudo ufw default deny incoming`.
+4. Run `sudo ufw enable`.
+5. Verify your SSH access from another terminal before closing the original one.
+6. Pause any other tool that changes UFW during add, upgrade or removal.
 
-For **v0.9.0 and later**, that is all you need to do in UFW. The command also
-checks that the incoming default is deny. The Hosted installer adds the
-narrow IPv4 rules it needs for the pool, and local
-uninstall or leave removes only rules added by Muster. Existing rules,
-including equivalent rules you added for an older release, stay in place.
-Pause other tools that change UFW while adding, upgrading, or removing a
-machine. Manual native install and join still use operator-managed firewall
-rules.
+**You should see:** `sudo ufw status` reports active and your SSH endpoint remains reachable. Hosted setup on v0.9.0 and later manages the narrow IPv4 rules it needs. Keep existing UFW rules in place.
+
+**If not:** fix SSH or UFW from the console before continuing. Setup refuses inactive UFW before it uses the one-time key.
 
 #### Extra UFW rules for v0.8.0 and earlier
 
@@ -80,70 +98,483 @@ sudo ufw allow in on cilium_wg0 proto udp to any port 8472
 
 Do not allow UDP 8472 on `muster0` or on a physical interface.
 
-#### Main and worker requirements
+### Run the command on the main machine
 
-The main machine needs at least two CPUs, room for a 1 GiB job after system
-reservations, and at least 4 GiB of allocatable temporary storage for the
-starting job size. For first-time GitHub App setup, use a physical main machine
-or a VM with hardware virtualization.
+Run this on the machine you intend to add, not on your laptop or the current main when adding a worker.
 
-A later machine needs a hostname of at most 63 characters, and the same Ubuntu,
-kernel and AppArmor setup as the main machine. Check for `ipset`, `iproute2`,
-`nftables`, `iptables`, `apparmor`, `curl` and `wireguard-tools`. For `bpftool`,
-use `linux-tools-$(uname -r)` on Ubuntu 24.04 or `bpftool` on Ubuntu 26.04 and
-newer. Existing Docker bridges, published ports and containers can stay in use.
-You do not copy a join credential or run a command on the main machine to add
-a later machine.
+1. Choose **View the script** if shown.
+2. Choose **Copy command**.
+3. On the machine, sign in as your normal user and use a directory only you can write.
+4. Check the command's shape before pasting. For a new pool, Hosted offers v1.0.0. Use the exact version on the page and its actual key; `<KEY>` is a placeholder:
+
+   ```sh
+   curl -fsSL https://get.muster.swenor.app/v1.0.0 | sh -s -- <KEY>
+   ```
+
+5. Run the exact command once. The version has three decimal components and the official URL has no query or fragment. The value after `--` is 32 characters of `A–Z` or `2–7`. The site's copied command uses `curl -L`; to require a direct 200 without redirects, [use the saved-file procedure](#download-and-inspect-the-installer) instead.
+
+**You should see:** release verification before privileged setup starts, followed by terminal success.
+
+**If not:** do not change the offered version or weaken HTTPS. The one-time key can be visible in command history and expires after 15 minutes. Keep it private and follow the reported recovery before requesting another one.
+
+If main-machine setup stops for lack of disk space, enlarge the disk and its root filesystem and run the printed key-free `add` command; to start over without isolated Docker, first run `sudo /var/lib/muster-machine-add/muster uninstall` on the incomplete main machine, then use **Remove machine** for that entry in **Your machines**, select **Add without isolated Docker**, and make or create a new command as offered.
+
+### Use the serving command
+
+Use the executable which installed the pool or joined the machine for further administration.
+
+1. For the first setup, run `sudo muster version` on the main machine you just added.
+2. If setup named a different executable, run that full path with `version`; if `muster` is not on PATH on a site-added machine and no other path was named, run `sudo /var/lib/muster-machine-add/muster version`.
+3. Substitute that path for `muster` whenever a later step refers to the serving executable.
+
+**You should see:** the same version as **Muster version** in the current Hosted report. `version` is sufficient. If you later need to reconcile the main, ordinary `sudo muster install` uses the saved inputs and prints the recorded pool file.
+
+**If not:** stop before maintenance. Setup leaves an existing executable it does not own alone; a new download or an unrelated `muster` on PATH does not administer the running pool.
+
+### Continue an interrupted Hosted setup
+
+Use this when setup stopped after Hosted confirmed that the machine was admitted.
+
+1. Return to the machine's setup page under **Your machines**. A key-free continuation or pending private network notice means you should not request a new command.
+2. On the affected machine, if the page tells you to continue, run `sudo /var/lib/muster-machine-add/muster add` or the displayed key-free command.
+
+**You should see:** setup resumes without resubmitting either one-time key.
+
+**If not:** for a network-login failure, restore that machine's connection to the pool's private network and use the key-free check once; the setup page should advance when it confirms the link. If it still cannot be confirmed, follow the page's cleanup and fresh-command instructions.
+
+## Run your first job
+
+Run an ordinary native job to prove the GitHub connection and size work together.
+
+1. Connect the repository through [your organization](#add-github-organization) or [your personal account](#connect-personal-repositories).
+2. Wait for **Run your first job**, or choose an available native size in **Job sizes**.
+3. Copy the `runs-on:` line exactly as shown in Hosted (for example `runs-on: 2c-5g` if that is what Hosted shows).
+4. Add `.github/workflows/muster-first-job.yml` to the connected repository. Replace the entire sample `runs-on:` line, keeping its YAML indentation; do not use `ubuntu-latest`. For `muster run` later, you use only the size name, not the `runs-on:` line.
+
+   ```yaml
+   name: First Muster job
+   on: workflow_dispatch
+   jobs:
+     hello:
+       runs-on: REPLACE_WITH_MUSTER_SIZE
+       steps:
+         - run: echo 'Hello from Muster'
+   ```
+
+5. Commit the file to the repository's default branch.
+6. In GitHub open **Actions → First Muster job → Run workflow** and select that branch.
+
+**You should see:** a runner assignment and `Hello from Muster` in the GitHub job log. Check that the run appears in the intended pool's **History** when that view has live reads.
+
+**If not:** if the workflow or **Run workflow** is missing, confirm the file is on the default branch, GitHub Actions are enabled on that repository and you have write access. For a queued job, check the exact label, App installation, eligible size, and a Ready machine with room.
+
+## Connect GitHub
+
+Use organization scope for organization jobs or personal scope for selected repositories; read the grants before approving either.
+
+1. Check [the GitHub pages](#check-the-github-pages).
+2. Choose [organization](#add-github-organization) or [personal](#connect-personal-repositories).
+3. Verify with [a native job](#run-your-first-job).
+
+**You should see:** the intended organization or personal repositories on the connected pool, not unselected scopes.
+
+**If not:** confirm the selected owner, installation and the main machine's current check-in before starting another installation.
 
 ### Check the GitHub pages
 
-Compare the pool's App with GitHub's Install page:
+Check which App and installation you are authorizing, not just the permission names.
 
-- Organization — Self-hosted runners: Read and write
-- Repository — Actions: Read
-- Repository — Metadata: Read
-- Repository — Contents: Read (only if the pool needs it for a Kamal deploy size or the compiler cache writer)
+1. Verify GitHub's Install page names the App you just created from this pool's **Create GitHub App** flow and the exact installation owner you chose. There is no shared App name to look up.
+2. For ordinary organization setup, approve organization **Self-hosted runners: Read and write** and repository **Actions: Read** and **Metadata: Read**.
+3. Approve repository **Contents: Read** on the existing organization App only for a feature you explicitly enabled, such as a Deploy runner.
 
-Install only your own pool's App. Start from **Add GitHub App** (or **Connect
-GitHub** on first visit) for a pool whose first machine you added yourself,
-or from the address printed by the install command on your own machine.
-On GitHub, check that you are installing the App you just created for this pool
-on the organization you chose, not an existing App someone else tells you to
-install. Matching permissions alone do not identify the App. Do not approve any
-other permissions. This list is for an organization App, not a separately
-configured personal-account App.
+**You should see:** only the stated scopes; GitHub sign-in asks for read-only access to organizations and teams.
 
-GitHub sign-in asks only for read-only access to organizations and teams.
-Do not approve a sign-in page that asks for anything else.
-
-Compare commands with this README before running them. The add-machine command
-is the only one with a version and a one-time value supplied by the site.
-Never enter a secret, token, password, code, or an address shown by a command
-or your browser into a page that asks for it. Hosted Muster does not ask you
-to paste any of those.
+**If not:** do not approve unexpected permissions or another App. If setup tells you to delete an unconfirmed App, remove only the App created by that attempt.
 
 ### Add GitHub organization
 
-Use **Add GitHub organization** in Hosted Muster to connect a further
-organization to a pool on v0.8.0 or later. Compare the permissions above before
-approving the App on GitHub.
+Use this when you're connecting repositories owned by a GitHub organization.
 
-In the steps below, use the verified `muster` binary currently serving the
-pool. If you have not upgraded since setting the main machine up from Hosted,
-run `sudo /var/lib/muster-machine-add/muster confirm-github-app` and use the
-same absolute path for `install`. The Hosted installer does not put `muster`
-on your PATH.
+1. Open the pool's **Machines** page and choose the intended **GitHub organization**. If prompted, sign in again to allow read-only organization lookup.
+2. Choose **Connect GitHub** or **Add GitHub App** for the first organization; for another choose **Add GitHub organization**.
+3. Choose **Create GitHub App** and complete creation on GitHub.
+4. Follow the return to installation, check the owner and install the App on that organization. Before dispatching, confirm the intended repository is allowed to use its runners in GitHub.
+5. For an additional organization, run `sudo muster confirm-github-app` on the main.
+6. Verify the named organization, App and installation before typing `yes` there.
 
-After installing a further organization's App on GitHub, run
-`sudo muster confirm-github-app` in a terminal on the main machine. Check
-the organization, App, and installation it displays before typing `yes`.
-The pool cannot take jobs for that organization until you confirm it.
-To remove it later, remove the organization from `scope.organizations` and
-its entry from `githubOrganizationApps`, then run `sudo muster install` with
-the updated pool configuration. This does not disconnect the other Apps.
+**You should see:** **Waiting for you to finish setup on GitHub** while pending, then **Connected GitHub App** with the correct organization. An additional organization needs the local confirmation.
+
+**If not:** wait for a current check-in. To remove an organization, drain its work, remove only its entries in `scope.organizations` and `githubOrganizationApps` in the active pool file, run `sudo muster install`, then verify registrations are gone before changing the grant in GitHub.
+
+### Connect personal repositories
+
+Use this to run selected repositories owned by your personal GitHub account.
+
+1. In Hosted choose **Connect personal repositories**.
+2. On the Hosted form check the pool and account, and enter the exact repository names one per line.
+3. For a public personal repository, set GitHub **Settings → Actions → General → Fork pull request workflows from outside collaborators → Require approval for all external contributors**. Then repeat that name in Hosted's **Allow public repositories** field. An approved fork workflow can run on your machines; approve only code you trust.
+4. Check the selection confirmation and choose **Continue to GitHub App setup**.
+5. Choose **Create GitHub App**, then create the App **Only on this account** in GitHub.
+6. Approve **Administration: Read and write**, **Actions: Read**, and **Metadata: Read** on repositories.
+7. Install it with **Only select repositories** and match the Hosted selection.
+8. When Hosted shows **Personal repositories connected**, use **Back to the pool**.
+
+**You should see:** those repositories in **Used by this pool**, with a native size. Extra GitHub selections are not connected automatically.
+
+**If not:** check the intended account and GitHub grant. Do not select all repositories to work around a refusal.
+
+### Add another personal repository
+
+Use this after the first App is connected.
+
+1. In **Repositories** choose **Choose repositories on GitHub**.
+2. Add the intended repository to the GitHub installation selection.
+3. Return to Hosted and choose **Check again**.
+4. Under **Selected on GitHub, not used by this pool**, choose the repository and review any public-repository choice.
+5. Choose **Add repository**.
+
+**You should see:** the repository moves to **Used by this pool**, then accepts a native job.
+
+**If not:** use **Continue** for the saved addition. Before registration starts, **Cancel** or `sudo muster install --cancel-repository-add` removes only the new entry; after local cancellation run `sudo muster install`. If cancellation refuses because registration started, restore the intended grant, finish the addition, then remove it as below.
+
+### Remove a personal repository
+
+1. Open the pool's **Repositories** tab. Under **Used by this pool**, select **Remove** next to the repository, then **Remove repository**. No new jobs start; running jobs can finish. Stored build data stays.
+2. While it says **Closing**, choose **Keep this repository** to reopen it, or leave and return to check. **Removing** means Muster is applying the change.
+3. **Removed** means the pool no longer uses the repository. If it is still selected for the App, you can now unselect it on GitHub. Muster does not change that selection. On a later visit, look for **Last removed** below the lists.
+
+**If not:** if the page says **This page is out of date. Check again.**, review the refreshed list before trying again. **Removal not started** means you can choose **Remove** again. If it says **Removal unavailable**, update Muster on the main machine before using the website for removal.
+
+A deleted, transferred, renamed or unselected repository may say **Not available on GitHub**. You can still select **Remove**. To keep it, restore the original repository's name and App access; a new repository with the old name is not the same one. A missing repository can block other pool changes until it is taken out. If a runner remains with no job after you unselect its repository, select the repository for the App again until that runner is gone.
+
+If two repositories are gone at once, remove their entries together by hand. Follow the main machine's message for other cases it won't remove from the website, such as the last personal repository in a pool that also has organizations. Edit the pool file on the main machine: remove the named entries from `scope.repositories` and their matching settings, then run `sudo muster install` with the serving executable. If you use another file, run `sudo muster install --address YOUR_CONTROL_ADDRESS --config /absolute/path/to/pool.yaml`, keeping the original network, site and isolated Docker options. Follow any refusal to remove other references before applying; don't delete the App or its local records to force it. If GitHub is temporarily unavailable, wait. If the App itself is gone, see [personal App recovery](#restore-a-personal-github-app-after-reinstall) or [uninstall](#uninstall-the-pool).
+
+**If the pool has a GPU size:** you can't remove a personal repository while the App no longer has access to it. Give the App access again: select the repository in its GitHub App settings, rename it back, or restore it on GitHub if it was deleted (most can be restored within 90 days). Then return to **Repositories** and remove it from the pool. The pool keeps running meanwhile.
+
+## Choose job sizes
+
+Choose the label that matches the job's resources and isolation.
+
+1. Open **Job sizes**.
+2. Select an offered **Native** or **Isolated Docker** size (personal repositories use native sizes).
+3. Copy the exact workflow label.
+4. Run a workflow with the new label before changing existing workflows.
+
+**You should see:** the expected size and a matching runner. Native shares the host kernel; isolated Docker needs a Ready Kata machine. A location pin restricts where a job runs. While site changes are off, Hosted does not show machine locations. They still apply.
+
+**If not:** wait while **Applying**; check capacity, eligible machines and location. A clean site setup offers a starting native size when ready. If you want to permit Hosted changes after turning them off locally, run `sudo muster site-changes on` on the main. Don't loosen restrictions just to clear a pending status.
+
+## Add more machines
+
+Use a new worker for capacity, another location or isolated Docker.
+
+1. [Prepare the new host](#before-you-paste-the-command) with the same platform prerequisites and a hostname at most 63 characters. Existing Docker bridges, ports and containers can stay.
+2. In the main machine's pool choose **Add machine**, not **New pool**.
+3. Choose **Add without isolated Docker** if the worker should stay native-only.
+4. If the copied command is for v0.8.0 or earlier, [add the extra UFW rules](#extra-ufw-rules-for-v080-and-earlier) before running it.
+5. [Run the copied command](#run-the-command-on-the-main-machine) on the new worker. It uses the pool's serving version, not the version offered for new pools.
+6. Optionally select **Primary** or **Overflow 1–3** in **Worker settings** for new jobs.
+
+**You should see:** the worker Ready at the pool's version, with the expected location and capacity. No separate join credential is copied.
+
+**If not:** v1.0 setup installs missing host packages it identifies. If APT fails or an older installer asks you to install a package, fix the package error and follow the printed retry instructions. A worker without suitable virtualization or room does not offer isolated Docker.
+
+## Set up storage and pass a file between jobs
+
+Use Cloudflare R2 for files shared by jobs in the same allowed workflow run.
+
+1. Prepare an R2 bucket with a bucket-scoped **Object Read & Write** credential.
+2. On the main run `sudo muster store key` or open its private **Storage fingerprint** page.
+3. In Hosted open **Storage** on an eligible site-added pool with site changes on.
+4. Compare the machine fingerprint before entering the account endpoint, bucket and R2 credentials into that form.
+5. Under **Files between jobs**, turn access on for the connected repository.
+6. In an allowed workflow, give the producer and consumer `permissions: {id-token: write}`; set `needs: build` on the consumer.
+7. Use the Bash examples below in both jobs. Use a permitted push or manual dispatch on the configured protected/default branch, its merge queue, or a same-repository pull request. Keep fork write-token access off unless explicitly required and allowed.
+
+**You should see:** **Storage is ready**, then the switch applied. The consumer verifies the exact archive from its producer job.
+
+**If not:** reload after correcting a bad clock, expired form or named bucket error. Stop on a fingerprint mismatch. A presign denial can mean the switch is off or applying, the branch changed, or the job has no permission. Never log the credential or a signed URL.
+
+### Upload and download with Bash
+
+Use this example in both jobs with `curl`, `jq` and coreutils available. Keep tracing off. The URL in the function is available inside an admitted job; don't use it from a browser or development command.
+
+1. Define this function in each of the two job steps before you call it:
+
+   ```bash
+   set +x
+   set -o pipefail
+   artifact_url() {
+     local token payload
+     token=$(
+       printf 'header = "Authorization: Bearer %s"\nurl = "%s&audience=muster"\n' \
+         "$ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL" |
+         curl -q -fsS --max-time 10 --config - | jq -er .value
+     ) || return
+     payload=$(jq -cn --arg op "$1" --arg name "$2" '{operation:$op,name:$name}') || return
+     printf 'header = "Authorization: Bearer %s"\n' "$token" |
+       curl -q -fsS --noproxy '*' --max-time 10 --config - --json "$payload" \
+         http://muster-artifact-signer.dashboard-muster.svc.cluster.local:8081/v1/presign |
+       jq -er .url
+   }
+   ```
+
+2. In the `build` job, create `build.tar` and run this producer code in a step with `id: upload`:
+
+   ```bash
+   url=$(artifact_url put build.tar) || exit 1
+   printf 'url = "%s"\n' "$url" |
+     curl -q -fsS --config - --header 'If-None-Match: *' --upload-file build.tar || exit 1
+   printf 'digest=%s\n' "$(sha256sum build.tar | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
+   ```
+
+3. Set `outputs: {digest: '${{ steps.upload.outputs.digest }}'}` on the `build` job.
+4. Set `EXPECTED_DIGEST: ${{ needs.build.outputs.digest }}` in the consumer step's `env`. Use separate environment data, not an interpolation inside shell code.
+5. In that consumer step after the function, run:
+
+   ```bash
+   url=$(artifact_url get build.tar) || exit 1
+   printf 'url = "%s"\n' "$url" |
+     curl -q -fsS --config - --max-time 120 --output build.tar.part || exit 1
+   printf '%s  build.tar.part\n' "$EXPECTED_DIGEST" | sha256sum --check || exit 1
+   mv -- build.tar.part build.tar
+   ```
+
+**You should see:** the checksum passes before the archive is used. If you also declare byte size, check it before moving or extracting.
+
+**If not:** HTTP 412 means the file already exists; choose an attempt-specific name in both jobs for a rerun. A failed verification means don't use the archive. Turning access off stops new URLs after apply; old URLs expire and R2 lifecycle rules can expire objects.
+
+## Deploy runners
+
+Use a dedicated Deploy runner for a private organization repository with protected `main` and approved production SSH targets.
+
+1. In GitHub create a non-Default runner group restricted to the repository and exact workflows at `refs/heads/main`, e.g. `my-org/app/.github/workflows/deploy.yml@refs/heads/main`.
+2. In **Settings → Environments → production → Deployment branches and tags**, choose **Selected branches and tags**.
+3. Add exactly one **Branch** rule for `main`, not a tag rule.
+4. Set up narrowly scoped SSH access and pinned host keys. Keep a separate key in the protected GitHub environment and limit the target firewall to eligible machines and ports. Target Docker access is root-equivalent; don't forward an SSH agent.
+5. In Hosted choose **Deploy runners → New deploy runner**.
+6. Enter the repository, runner size, pinned machine, group, environment, exact workflow paths and allowed production IPv4 addresses with ports.
+7. Choose **Review production access**.
+8. Check the summary and confirm **Create deploy runner**.
+9. If prompted, approve only **Contents: Read** on the existing organization App.
+10. Run a harmless workflow on protected `main`, using the actual displayed group and size in place of these example names and the protected environment:
+
+   ```yaml
+   runs-on:
+     group: my-app-deploy
+     labels: app-deploy
+   environment: production
+   ```
+
+**You should see:** the expected group and size, strict host-key checking, and connection to only the approved target.
+
+**If not:** wait while **Applying**. For **Closed to new jobs**, restore the named GitHub protection; existing assignments may finish. Don't use Deploy if your GitHub plan cannot enforce those controls. To move it, choose **Review removal**, wait for deregistration, then separately create it on the new machine.
+
+## Run a command on the pool
+
+Use `muster run` for a native development command in a fresh copy of the Git worktree.
+
+### Pool owner: enable runs and give access
+
+Set up access on a main machine with an installed private network and private IPv4 address. Here “private” describes the pool network, not the visibility setting of the developer's Git repository.
+
+1. In the shell, set `SIZE` to the name of an ordinary native job size shown under **Job sizes**; for example `SIZE=2c-5g` if that exact size exists. Omit the `runs-on:` prefix.
+2. Set `BUNDLE` to a new absolute file path outside any Git worktree, for example `BUNDLE="$HOME/muster-developer.json"`.
+3. Enable the size with `sudo muster dev-run on --size "$SIZE"`.
+4. Check `sudo muster dev-run status`.
+5. Issue a private file with `sudo muster dev-run access issue --name developer --out "$BUNDLE"`. Use a distinct name per developer.
+6. Transfer the bundle from the main to the developer's Linux machine over authenticated SSH, under the intended recipient's account (an administrator can read the original with sudo if root owns it). Keep the destination outside Git with mode `0600`; don't make the original world-readable. It is a credential with a private address and certificate pin.
+7. Confirm the developer can read the received private file, then remove the source copy from the main.
+8. Tell them the exact size name and release tag from `sudo muster version`. If direct network access isn't available, also provide a noninteractive SSH login to the main or an approved host that can reach the private listener and permits forwarding. That login is separate from whichever account you used to deliver the file.
+
+**You should see:** status enabled with the intended size and an access entry under `sudo muster dev-run access list`.
+
+**If not:** resolve the named eligibility issue or choose another native size. Revoke a lost credential for new requests with `sudo muster dev-run access revoke --name developer`. Use `sudo muster dev-run off` to stop new and existing development runs.
+
+### Developer: get the program and run a command
+
+Use Linux amd64. From a Git worktree, a run sends tracked files including uncommitted changes, plus unignored untracked files. `.git`, `target/` and `node_modules/` are omitted; `.gitignore` does not hide tracked secrets. Review your snapshot first. The default limit is 30 minutes from acceptance.
+
+1. Get the exact enabled size, release tag and private access file from the pool owner.
+2. [Verify and install the download](#verify-the-linux-amd64-program) in a private directory outside the Git worktree.
+3. Set `MUSTER` to the downloaded program's absolute path, e.g. `MUSTER="$HOME/muster-tools/muster"`.
+4. Set `BUNDLE` to the access file's absolute path, e.g. `BUNDLE="$HOME/muster-access/developer.json"`, outside the Git worktree.
+5. Set its mode with `chmod 600 "$BUNDLE"`.
+6. Set `SIZE` to the exact size your pool owner gave you.
+7. Change to the root of any Git worktree you want to run from; it need not be the pool's connected GitHub repository. Review the files that could be sent with `git ls-files --cached --others --exclude-standard --deduplicate`; tracked files can appear even if ignored. For extra exclusions, place a quoted Git glob such as `--exclude 'private/**'` before `--`, relative to the worktree root.
+8. Run:
+
+   ```sh
+   "$MUSTER" run --credential-file "$BUNDLE" --size "$SIZE" -- sh -c 'pwd; ls'
+   ```
+
+**You should see:** `/muster-dev/work`, a known non-hidden file from your project (for example `README.md` if present), and live stdout/stderr. `echo "$?"` in your local shell immediately afterwards shows the command's exit code. Ctrl-C cancels the command.
+
+**If not:** a binary on another operating system or architecture may report an executable format error; move to Linux amd64. If the private listener is unreachable, set `CONTROL_LOGIN` to the `USER@HOST` the owner provided. Check `ssh -o BatchMode=yes "$CONTROL_LOGIN" true` first (known host and key already set up). A working login does not itself prove forwarding; try:
+
+```sh
+"$MUSTER" run --credential-file "$BUNDLE" --ssh "$CONTROL_LOGIN" --size "$SIZE" -- sh -c 'pwd; ls'
+```
+
+If SSH refuses forwarding, check the agreed login and forwarding policy with the owner. If Muster rejects the credential after connection, ask for a new bundle. If there's no room, wait. If the connection broke and you don't know the result, repeat only if safe to run twice.
+
+## Watch the pool and solve common problems
+
+Use Hosted for a current view, or check locally when contact is stale.
+
+1. Open **Your machines** and check the report time, version and Ready state.
+2. On the main run `sudo muster status` if the report is stale or a job is stuck.
+3. If you want optional live reads of selected private repository and workflow names, job details, timing and machine history, run `sudo muster link --enable-reads` on the main.
+4. Read the notice and type `yes` only if you want to grant those reads.
+
+**You should see:** ordinary check-ins with or without optional access; after consent, the selected live views. Losing site contact alone does not stop jobs.
+
+**If not:** before assignment check GitHub's queue and App scope; after assignment check the exact size, storage, machine, location and available capacity. Ask the person who invited you to Muster, or [open an issue in this repository](https://github.com/swenor-consulting/muster-releases/issues/new) with versions, affected machine and redacted status. Never post keys, access files or links from setup.
+
+## Pause, resume or take out a machine
+
+Pause a worker temporarily; remove it only if it is leaving the pool.
+
+1. In **Your machines** choose **Pause** for the intended worker.
+2. Wait for confirmation before starting maintenance.
+3. Choose **Resume** after the machine is ready for new work.
+
+**You should see:** no new assignments after Pause applies; existing assignments do not move. A development run on that machine can stop.
+
+**If not:** if site changes are off, follow the serving command's local guidance. Use [worker removal](#remove-a-machine-added-from-hosted-muster) only to retire the machine.
+
+### Remove a machine added from Hosted Muster
+
+Remove workers before the main; use the guided drain for a reachable worker.
+
+1. In Hosted select the worker's **Let it finish, then remove** if offered.
+2. When directed, run `sudo muster withdraw --node NODE` on the main, with the exact Kubernetes Node name.
+3. Wait until the worker has no unfinished runner pods. If the guided drain is unavailable, check on the main:
+
+   ```sh
+   sudo k3s kubectl get pods -A -l app.kubernetes.io/component=runner \
+     --field-selector spec.nodeName=NODE,status.phase!=Succeeded,status.phase!=Failed
+   ```
+
+4. On that worker run `sudo systemctl disable --now k3s-agent.service` after its jobs finish.
+5. Use **Confirm guided removal** or **Remove machine** as shown in Hosted.
+6. On the worker run `sudo /var/lib/muster-machine-add/muster leave --local-cleanup` or use the site's identified serving executable for `leave --local-cleanup`.
+
+**You should see:** the worker is gone from the pool and its local cleanup succeeds; your own firewall rules remain.
+
+**If not:** don't reuse a stale stop instruction. For remaining runtime processes, keep the old agent disabled, reboot as directed and retry local cleanup. For an unreachable host choose **Remove machine**; if it comes back, drain it normally. If you're retiring the main, [uninstall the pool](#uninstall-the-pool) before removing it from Hosted.
+
+#### Non-graceful shutdown steps
+
+Use Kubernetes' [non-graceful shutdown procedure](https://kubernetes.io/docs/concepts/cluster-administration/node-shutdown/#non-graceful-node-shutdown) only if the intended worker is confirmed powered off and will stay off, not just unreachable or rebooting.
+
+1. Verify power state independently.
+2. On the main set `NODE` to that exact worker's Kubernetes Node name.
+3. Mark it out of service:
+
+   ```sh
+   sudo k3s kubectl taint node "$NODE" node.kubernetes.io/out-of-service=nodeshutdown:NoExecute
+   ```
+
+4. Wait for Kubernetes and GitHub's runner controller to finish cleanup before retrying removal.
+
+**You should see:** completed cleanup. If a development run is already terminating on that worker, `sudo muster dev-run off` names the run and machine and exits successfully while Kubernetes cleans it up.
+
+**If not:** don't force-delete finalizers. If you re-enable development runs before cleanup, terminating objects still count against quota. Stop and clean up a forgotten worker before putting it back online in the pool.
+
+## Upgrade a joined pool
+
+Hosted does not offer a general upgrade to v1.0.0. Keep using the release that serves your pool unless an upgrade explicitly supports both your installed version and pool configuration.
+
+1. Look for **See upgrade commands** for the exact pool in Hosted. If you see only a version notice, stop.
+2. Back up the serving executable, active pool file, address and worker settings.
+3. Stop development runs before the upgrade.
+4. Copy the first main block to the main machine to fetch and verify the exact target.
+5. Run each worker block on the named machine in the order shown; keep temporary access files private and follow the consumption/cleanup instructions.
+6. Run the final block on the main.
+7. Run `sudo muster status` with the serving executable and then a fresh GitHub workflow.
+
+**You should see:** the target version on Ready machines and a successful new job. Existing GitHub jobs can keep running under the supported procedure; new assignments can briefly wait.
+
+**If not:** for a stopped step, follow [upgrade recovery](#recover-an-interrupted-upgrade). Don't change membership, storage, Kata or worker settings during an upgrade, substitute admin credentials, or reinstall over a running pool.
+
+## Uninstall the pool
+
+Use this to retire the pool without deleting the data you keep outside it.
+
+1. Stop submitting jobs and wait for existing work.
+2. [Remove workers](#remove-a-machine-added-from-hosted-muster).
+3. Back up the pool file, App key, wanted history and any stored configuration; keep bucket credentials separately.
+4. On the main run `sudo muster uninstall` using the serving executable.
+5. Check GitHub for remaining registrations.
+6. After successful cleanup, remove the machine in Hosted.
+
+**You should see:** local components and runner registrations removed; your GitHub App, bucket, original pool file and operator firewall rules remain.
+
+**If not:** preserve the state and executable and follow the reported resume instructions. Don't delete isolated-Docker backing or tear down Kubernetes to force a check. If the App or grant is permanently gone, follow the offline path.
+
+### Uninstall when the App is gone
+
+Use the offline path only when the original App or grant cannot be restored and ordinary uninstall offers it.
+
+1. Drain jobs and remove workers just as for ordinary uninstall.
+2. Run the exact command it prints. For the usual site-installed path:
+
+   ```sh
+   sudo /var/lib/muster-machine-add/muster uninstall --without-github
+   ```
+
+3. Note the offline registrations it reports.
+4. After regaining access, check their **Settings → Actions → Runners** pages; remove only registrations you own.
+
+**You should see:** local cleanup succeeds, and reachable registrations that Muster can verify are removed.
+
+**If not:** a temporary GitHub outage or rate limit calls for retrying ordinary uninstall. If the offline run was interrupted, use its existing mode and executable; don't switch binaries or tear down Kubernetes to bypass a refusal.
+
+## Recover an interrupted upgrade
+
+Use this when an upgrade step stops. A recorded phase is not proof that its previous process exited.
+
+1. Keep both versions of the executable, the active pool file, worker settings and recorded phase.
+2. On the main run `sudo muster status` with the serving executable.
+3. Check that the old upgrade command is no longer running.
+4. Compare the reported phase, named machine and prior/target versions with the upgrade page.
+5. Use **Continue** or **Review the final upgrade step** only when the page offers it for that exact state.
+
+**You should see:** the named step resumes or finalizes, then the expected target reports Ready.
+
+**If not:** if state is missing, a hold is reported, the prior command might still be running, or the API is offline, stop. [Get help with redacted status](#watch-the-pool-and-solve-common-problems). Don't clear the phase, run the older `install` or `join`, reuse a temporary credential, or change membership to bypass a refusal.
+
+## Restore a personal GitHub App after reinstall
+
+Use this if you are restoring an original personal App or reconnecting an empty bound pool.
+
+1. Before deleting an old App, compare its GitHub App ID with `githubRepositoryApps` in every pool that might use it. If unsure, keep the App. A site-added main records the active file path in `/var/lib/muster-hosted-app/install.json`.
+2. If the original App still works, restore the exact intended `scope.repositories`, `githubRepositoryApps` App ID, installation ID and root-readable private-key path from your saved file. Restore any per-repository public opt-in if applicable.
+3. Check on GitHub that the original installation still grants exactly those repositories.
+4. Run `sudo muster install` on the main if you restored the file.
+5. If the old App or key is unavailable and Hosted offers **Reconnect personal repositories** for an eligible empty pool, sign in with the same bound GitHub account and use the offer to make a new private App with only the intended repositories selected.
+6. Run a fresh native workflow before deleting anything else on GitHub.
+
+**You should see:** the same bound account, restored intended repositories and a successful new job.
+
+**If not:** don't install a different account's App or delete an old one while its use is uncertain. Check the reason in Hosted and [get help](#watch-the-pool-and-solve-common-problems) with redacted status if needed.
+
+## Limits
+
+- Use Linux amd64 and machines you control. Keep a pool for your own projects; use a different pool for another owner. Hosted Add does not attach a pool installed by hand. Don't route fork jobs to organization-level Muster runners (including indirect `pull_request_target` and `workflow_run` triggers). Personal public repositories use the explicit opt-in and approval above.
+- Development runs are native commands, not GitHub jobs: no Docker, local environment, workflow setup, persistent workspace or result-file downloads. One run at a time; upload and output total 256 MiB. GitHub jobs get room first. Revoking a bundle prevents new requests; it doesn't stop an existing run. SSH mode does not answer prompts or forward your agent.
+- Files between jobs is not a shared build cache and v1.0 uses R2, not general S3. Ordinary GitHub artifact actions and GitHub caches still work. Deploy is a dedicated protected-repository route, not a general production runner.
+- At launch, no general Hosted upgrade-command pair or promise of in-place upgrades from v0.x. There is no one-click upgrade or automatic Kata rotation on release. A signed release or visible machine is not a compatibility guarantee.
+
+## Verify a download by hand
+
+Choose the installer only for adding a machine; choose the verified program for an existing Linux amd64 development machine.
 
 ### Supported Hosted installers
 
+- [v1.0.0](https://get.muster.swenor.app/v1.0.0)
 - [v0.9.0](https://get.muster.swenor.app/v0.9.0)
 - [v0.8.0](https://get.muster.swenor.app/v0.8.0)
 - [v0.7.0](https://get.muster.swenor.app/v0.7.0)
@@ -152,261 +583,67 @@ the updated pool configuration. This does not disconnect the other Apps.
 - [v0.4.0](https://get.muster.swenor.app/v0.4.0)
 - [v0.3.0](https://get.muster.swenor.app/v0.3.0)
 
-### Download and inspect first
+### Download and inspect the installer
 
-Replace `vX.Y.Z` with the exact version from Hosted and run:
+Use this instead of piping the installer into the shell directly.
 
-```sh
-(
-  set -eu
-  work=$(mktemp ./.muster-install.XXXXXXXX)
-  trap 'rm -f -- "$work"' EXIT
-  status=$(curl --disable -fsS --proto '=https' --write-out '%{http_code}' \
-    --output "$work" https://get.muster.swenor.app/vX.Y.Z)
-  if [ "$status" != 200 ]; then
-    printf 'Installer download returned HTTP %s, expected direct HTTP 200.\n' "$status" >&2
-    exit 1
-  fi
-  ln -T -- "$work" muster-install.sh
-)
-```
-
-Proceed only if the command succeeds. It leaves `muster-install.sh` only
-after a successful direct download and refuses to replace an existing file.
-Read the new file, then run `sh ./muster-install.sh <KEY>` as your normal user,
-substituting the same single key. The script verifies the binary's signed
-checksum before using `sudo` for `muster add`. The signature covers the
-binary, not the script; the script itself can access your files.
-
-Keep normal HTTPS certificate checks enabled. The short command follows
-redirects and uses your curl settings, but the official URL must serve the
-script directly. Do not use an unexpected URL, a redirect or settings that
-weaken certificate checks.
-
-Do not share the command or its key. The key can appear in shell history or the
-process list. It can add one machine and expires after 15 minutes. A complete
-piped script can start setup even if curl later reports an error. Check the
-terminal output and **Your machines** before trying again; if setup is already
-recorded, use the local recovery instructions instead of redeeming another key.
-
-### Continue an interrupted Hosted setup
-
-If local setup stops after Hosted confirmed admission, run
-`sudo /var/lib/muster-machine-add/muster add` with no key if prompted to
-continue. If the command could not confirm the one-off NetBird login, continue
-only once the peer connects. Neither one-off key is submitted again. If Hosted
-admission is uncertain, check **Your machines** before requesting a new command.
-
-### Remove a machine added from Hosted Muster
-
-Remove the other machines before removing the main machine.
-
-For a reachable worker, use **Let it finish, then remove** if the removal
-guide offers it. Run the `withdraw` step below on the main machine when
-prompted. Wait for the guide to confirm that assigned jobs have finished.
-Stop and disable `k3s-agent.service` on the worker when prompted, then choose
-**Confirm guided removal**. After Hosted confirms removal, run the local
-cleanup command below. If the guide cannot get a current check-in, do not
-follow earlier stop instructions. Use the README steps below if guided
-removal is not available.
-
-- **Main machine:** save any changes to the generated pool file, then run
-  `uninstall` with sudo from the verified build currently serving the pool.
-  Run `sudo /var/lib/muster-machine-add/muster uninstall` only if you have not
-  upgraded since setup. Uninstall the main machine before removing it in
-  **Your machines** or rebooting it during offboarding.
-- **Reachable Hosted worker:** on the main machine, run `withdraw --node NODE`
-  with sudo from the verified build currently serving the pool. If the main
-  machine has not been upgraded since setup, run
-  `sudo /var/lib/muster-machine-add/muster withdraw --node NODE`.
-  Use the exact Kubernetes Node name.
-  Keep the worker agent running while its jobs finish. On the main machine,
-  wait until this shows no unfinished runner pods:
-
-  ```sh
-  sudo k3s kubectl get pods -A -l app.kubernetes.io/component=runner \
-    --field-selector spec.nodeName=NODE,status.phase!=Succeeded,status.phase!=Failed
-  ```
-
-  Stop and disable the worker agent with
-  `sudo systemctl disable --now k3s-agent.service`. Use **Remove machine** in
-  **Your machines**, then run
-  `sudo /var/lib/muster-machine-add/muster leave --local-cleanup` on the worker.
-  Coordinated leave is not available for Hosted-added workers. If local cleanup
-  reports remaining runtime processes, reboot with the old agent disabled and
-  retry local cleanup.
-- **Unreachable worker or incomplete setup:** use **Remove machine** in
-  **Your machines**. If the machine becomes reachable before removal, drain it
-  first if it has joined the pool. If a lost worker's runner Pods are stuck
-  terminating, verify the host is powered off and follow the
-  [non-graceful shutdown steps](#non-graceful-shutdown-steps) before retrying
-  **Remove machine**. Before reusing a forgotten worker, stop and disable its
-  old agent and run the local cleanup above.
-
-If removal is pending, bring every other machine in that pool online and retry.
-If another machine is permanently lost, remove it too, then retry the original
-removal once the lost machine's Node is gone. An unverified offline machine
-still in the pool cannot count as confirmation.
-
-#### Non-graceful shutdown steps
-
-If a dead worker's pods stay terminating, first verify that the host is
-powered off, not just unreachable or rebooting, and keep it off. Then use
-Kubernetes' [non-graceful shutdown procedure](https://kubernetes.io/docs/concepts/cluster-administration/node-shutdown/#non-graceful-node-shutdown)
-to let Kubernetes terminate its pods and detach their volumes:
-
-```sh
-sudo k3s kubectl taint node NODE node.kubernetes.io/out-of-service=nodeshutdown:NoExecute
-```
-
-Wait for Kubernetes and ARC to finish reconciliation before retrying. Do not
-clear ARC finalizers.
-
-## First native install
-
-Use a dedicated amd64 Ubuntu 24.04 LTS or newer server with kernel 6.8 or newer, systemd, cgroup v2, AppArmor, and the nft-backed iptables alternatives. Use a directly reachable DNS name for the server, allow outbound HTTPS for GitHub and image downloads, and restrict TCP 6443 to trusted clients. The server needs `curl`, `openssh-client`, `ipset`, and kernel-matched `bpftool` 7.3 or newer. On Ubuntu 24.04 install the matching `linux-tools-$(uname -r)` package; on Ubuntu 26.04 install `bpftool`.
-
-Use a pool only for machines and projects under the same owner. Do not assign fork-triggered jobs to organization-level Muster runners, even with GitHub fork workflow approval. Exclude indirect triggers, including `pull_request_target` and downstream `workflow_run`. If you cannot exclude all fork paths before assignment, do not give that repository access to the runners.
-
-Create and install a GitHub App on the organization you want to serve. Grant it organization-level **Self-hosted runners: Read and write** and repository-level **Actions: Read**. Save its private key on the server in a mode-0600 file. Create `pool.yaml` with your organization, App ID, and installation ID:
-
-```yaml
-scope:
-  organizations: [my-org]
-sizes:
-  3c-16g: { memory: 16Gi, processors: 3, upTo: 8, disk: 24Gi }
-githubApp:
-  id: 123
-  installations:
-    my-org: 456
-  keyFile: /etc/muster/github-app.pem
-```
-
-Once [v0.1.0 is published](https://github.com/swenor-consulting/muster-releases/releases/tag/v0.1.0), run this from a directory only you can write, alongside `pool.yaml`. Replace `muster.example.com` with your control server's DNS name. The public key is pinned below; do not download another key with the release.
-
-```sh
-(
-  set -eu
-  release=v0.1.0
-  base="https://github.com/swenor-consulting/muster-releases/releases/download/$release"
-  work=$(mktemp -d ./.muster-release.XXXXXXXX)
-  trap 'rm -rf -- "$work"' EXIT
-  download() {
-    curl --disable --fail --silent --show-error --location \
-      --proto '=https' --proto-redir '=https' --max-time 300 --max-filesize 268435456 \
-      --output "$work/$1" "$base/$1"
-  }
-  download SHA256SUMS
-  download SHA256SUMS.sig
-  printf '%s\n' 'muster-release ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFe4DJqo3z0Q9RKp5Q3r8XgbKLP9QVbeRrGJ9DRysoTS' \
-    > "$work/allowed_signers"
-  ssh-keygen -Y verify -f "$work/allowed_signers" -I muster-release \
-    -n "muster-release-$release" -s "$work/SHA256SUMS.sig" < "$work/SHA256SUMS"
-  download muster-linux-amd64
-  (cd "$work" && sha256sum muster-linux-amd64) > "$work/observed"
-  cmp "$work/SHA256SUMS" "$work/observed"
-  chmod 0755 "$work/muster-linux-amd64"
-  ln -T -- "$work/muster-linux-amd64" ./muster
-  sudo ./muster install --address muster.example.com --config pool.yaml
-)
-```
-
-Keep the verified `./muster` for status and reconciliation. The bootstrap does not replace an existing `./muster`.
-
-## Upgrade a joined pool
-
-These steps apply to an enrolled native pool without an artifact store, cache
-budget, or cache reservation. Before preparing maintenance credentials, stop
-if a dedicated privileged Docker worker is still joined, even if withdrawn.
-Remove it using the serving release's procedure before upgrading. Never copy a
-pool kubeconfig to that worker.
-
-Use these steps only when the target release supports an in-place upgrade from
-your installed release and retains the installed k3s and Cilium versions.
-Complete any target release prerequisites before the first `install`. If you
-cannot confirm the upgrade path, or an upgrade is already open, stop before
-running an install or join. This is not a migration or reinstall procedure.
-
-1. Keep the serving binary and a verified backup. Keep the same `pool.yaml`,
-   install arguments, and worker settings throughout. Do not add or remove
-   nodes or run cache maintenance until the upgrade finishes.
-2. On each machine, in a directory only trusted users can write, fetch the
-   target binary using the serving build. Replace `vX.Y.Z` with the exact
-   supported target version:
+1. Replace `vX.Y.Z` with the exact offered version and run in a private directory:
 
    ```sh
-   ./muster release fetch vX.Y.Z --output ./muster-next
+   (
+     set -eu
+     work=$(mktemp ./.muster-install.XXXXXXXX)
+     trap 'rm -f -- "$work"' EXIT
+     status=$(curl --disable -fsS --proto '=https' --write-out '%{http_code}' \
+       --output "$work" https://get.muster.swenor.app/vX.Y.Z)
+     [ "$status" = 200 ]
+     ln -T -- "$work" muster-install.sh
+   )
    ```
 
-   Fetch verifies the signed release and checksum and does not replace
-   an existing file or run the target binary.
-3. On the main machine, run `sudo ./muster-next install` with the same
-   arguments and configuration as the serving install. Wait for it to finish.
-4. On each worker, one at a time, run the target build with the pool's
-   authorized maintenance kubeconfig:
+2. Read `muster-install.sh` before running it: the signature authenticates the binary, not the script itself.
+3. As your normal user run `sh ./muster-install.sh <KEY>` with the exact one-time setup key from Hosted.
+
+**You should see:** a direct HTTP 200 without redirects, followed by the same verification and setup as the copied command.
+
+**If not:** stop on an unexpected change or failed download. The command doesn't overwrite a local file; use a different private directory.
+
+### Verify the Linux amd64 program
+
+Use `curl`, OpenSSH `ssh-keygen` and coreutils to verify the exact published tag linked from [Muster releases](https://github.com/swenor-consulting/muster-releases/releases).
+
+1. Make a directory outside the Git worktree that only you can write, for example `mkdir -m 700 "$HOME/muster-tools"`.
+2. Change to that directory, for example `cd "$HOME/muster-tools"`.
+3. Set `release` in this block to the exact tag approved for your pool. Keep the signer below; don't use a replacement key from the download.
 
    ```sh
-   sudo ./muster-next join --kubeconfig /root/muster-pool.kubeconfig
+   (
+     set -eu
+     release=v1.0.0
+     base="https://github.com/swenor-consulting/muster-releases/releases/download/$release"
+     work=$(mktemp -d ./.muster-release.XXXXXXXX)
+     trap 'rm -rf -- "$work"' EXIT
+     for file in SHA256SUMS SHA256SUMS.sig muster-linux-amd64; do
+       curl --disable -fsSL --proto '=https' --proto-redir '=https' --max-time 300 \
+         --max-filesize 268435456 --output "$work/$file" "$base/$file"
+     done
+     printf '%s\n' 'muster-release ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFe4DJqo3z0Q9RKp5Q3r8XgbKLP9QVbeRrGJ9DRysoTS' \
+       > "$work/allowed_signers"
+     ssh-keygen -Y verify -f "$work/allowed_signers" -I muster-release \
+       -n "muster-release-$release" -s "$work/SHA256SUMS.sig" < "$work/SHA256SUMS"
+     (cd "$work" && sha256sum muster-linux-amd64) > "$work/observed"
+     cmp "$work/SHA256SUMS" "$work/observed"
+     chmod 0755 "$work/muster-linux-amd64"
+     ln -T -- "$work/muster-linux-amd64" ./muster
+   )
    ```
 
-   For this uncached native procedure, use a delegated kubeconfig with the
-   pool CA. It needs to list Nodes and pods, get the control and worker Nodes,
-   patch the worker Node, and read the machine-agent DaemonSet and
-   `muster-overlay-probe` Deployment. In namespace `muster`, allow get and
-   update on the `muster-upgrade` Lease. Keep the kubeconfig root-owned with
-   mode `0600`; delete the worker copy immediately after the command. No join
-   token is needed. Wait for each worker's step to finish before starting the next.
-5. On the main machine, repeat the target `install` with those same arguments
-   to change the dashboard revision.
+4. Run `./muster version` and check it matches the tag.
 
-Use `muster status` to see the recorded phase. If a command stops before its
-step finishes, preserve that phase and both binaries. Resolve the interrupted
-step before retrying; do not run `install` or `join` from the older binary.
+**You should see:** successful signature verification and a new executable at `./muster` reporting the exact version.
 
-### Restore Hosted board reads after upgrading to v0.8.0
+**If not:** don't execute a temporary or unverified download. Use a different directory if a `muster` file already exists. If you also need a runner catalog or Kata helper, use the same release's signed assets; don't mix versions.
 
-When you upgrade from a version without the site's wait comparison for adding
-a machine or memory, or without workflow file links for finished jobs,
-check-ins continue, but Hosted Muster cannot read your live board until you
-accept the new notice. On the main machine, run `link --enable-reads` with sudo
-using the verified v0.8.0 binary that serves your pool, then type `yes`.
-For example, if you installed from a verified `./muster-next` and still use
-that file, run `sudo ./muster-next link --enable-reads` from its directory.
-Pools newly linked on v0.8.0 use the new notice when they link.
+## Terms of use
 
-## Recover an interrupted upgrade
-
-If an upgrade command stops before its step finishes, do not restart the
-upgrade. Keep both verified executables, the same pool file and install
-arguments, and the worker settings. On the main machine, run `muster status`
-using the verified serving executable and note the recorded phase, the node
-and the prior and target revisions it reports. A recorded phase alone does
-not tell you whether the command is still running.
-
-If the former command may still be running, the Kubernetes API is offline,
-or you cannot confirm the exact failed step, stop. Keep the existing pool and
-its data intact. Ask the person who invited you to Muster, or
-[open an issue in this repository](https://github.com/swenor-consulting/muster-releases/issues/new)
-with the versions, the affected machine and redacted status output. Never post
-keys, access files or links from setup. Do not clear the recorded phase, rerun
-`install` or `join` from the older executable, or change pool membership to
-get around a refusal. After the interrupted step is resolved, follow the
-[upgrade procedure](#upgrade-a-joined-pool) for that exact supported pair.
-
-## Restore a personal GitHub App after reinstall
-
-If your pool used a personal repository App, keep it installed on GitHub until
-you know no other pool uses it. In GitHub App settings, compare the App ID
-with `id` under `githubRepositoryApps` in the configuration of every pool that
-might use it. If you cannot verify that none uses it, leave it installed.
-
-To restore the same App after reinstall, restore the intended repositories
-under `scope.repositories` and the App ID, installation ID and original
-private-key file path under `githubRepositoryApps` from your saved pool file.
-Keep the key readable only by the operator who needs it; restore any previous
-explicit opt-in for a public repository and keep the App's exact selected
-repositories on GitHub. On the main machine rerun the `install` command for
-that pool using the verified serving executable and restored file. Check that
-the intended repositories can run jobs. If the original key, App identity or
-grant cannot be verified, stop; do not substitute a different account's App or
-delete the old App to clear the error.
+Copyright Swenor Consulting. All rights reserved. Invited users may install and use the published releases on machines they own or control, free of charge until further notice. No redistribution. Provided as is, without warranty.
