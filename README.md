@@ -62,9 +62,41 @@ Prepare the host firewall without losing your shell access.
 5. Verify your SSH access from another terminal before closing the original one.
 6. Pause any other tool that changes UFW during add, upgrade or removal.
 
-**You should see:** `sudo ufw status` reports active and your SSH endpoint remains reachable. Setup manages only the narrow IPv4 rules it needs.
+**You should see:** `sudo ufw status` reports active and your SSH endpoint remains reachable. Hosted setup on v0.9.0 and later manages the narrow IPv4 rules it needs. Keep existing UFW rules in place.
 
 **If not:** fix SSH or UFW from the console before continuing. Setup refuses inactive UFW before it uses the one-time key.
+
+#### Extra UFW rules for v0.8.0 and earlier
+
+If the Hosted command is pinned to v0.8.0 or earlier, add the following
+rules yourself. Do not remove them just because you upgrade.
+
+On the main machine, permit system pods from `10.42.0.0/16` to reach the local
+API and kubelet, and allow pod forwarding. Keep UFW and its existing rules enabled:
+
+```sh
+sudo ufw allow proto tcp from 10.42.0.0/16 to any port 6443,10250
+sudo ufw route allow from 10.42.0.0/16
+```
+
+On each later machine, allow required system pods from `10.42.0.0/16` to reach
+the kubelet on TCP 10250 and allow their forwarding on the actual Cilium pod
+paths. With UFW:
+
+```sh
+sudo ufw allow proto tcp from 10.42.0.0/16 to any port 10250
+sudo ufw route allow from 10.42.0.0/16
+```
+
+Prevent spoofed Pod CIDR sources on the physical network. On the main machine
+and each later machine, also allow inbound VXLAN only after Cilium has
+decrypted it:
+
+```sh
+sudo ufw allow in on cilium_wg0 proto udp to any port 8472
+```
+
+Do not allow UDP 8472 on `muster0` or on a physical interface.
 
 ### Run the command on the main machine
 
@@ -236,16 +268,15 @@ Choose the label that matches the job's resources and isolation.
 Use a new worker for capacity, another location or isolated Docker.
 
 1. [Prepare the new host](#before-you-paste-the-command) with the same platform prerequisites and a hostname at most 63 characters. Existing Docker bridges, ports and containers can stay.
-2. Install missing host packages on the worker: `ipset`, `wireguard-tools`, `iproute2`, `nftables`, `iptables`, `apparmor`, and `curl`.
-3. On Ubuntu 24.04 install missing kernel-matched tools with `sudo apt-get install "linux-tools-$(uname -r)"`; on Ubuntu 26.04 or newer the package is `bpftool`. The Add command checks prerequisites, but it does not install these missing packages for you.
-4. In the main machine's pool choose **Add machine**, not **New pool**.
-5. Choose **Add without isolated Docker** if the worker should stay native-only.
-6. [Run the copied command](#run-the-command-on-the-main-machine) on the new worker.
-7. Optionally select **Primary** or **Overflow 1–3** in **Worker settings** for new jobs.
+2. In the main machine's pool choose **Add machine**, not **New pool**.
+3. Choose **Add without isolated Docker** if the worker should stay native-only.
+4. If the copied command is for v0.8.0 or earlier, [add the extra UFW rules](#extra-ufw-rules-for-v080-and-earlier) before running it.
+5. [Run the copied command](#run-the-command-on-the-main-machine) on the new worker. It uses the pool's serving version, not the version offered for new pools.
+6. Optionally select **Primary** or **Overflow 1–3** in **Worker settings** for new jobs.
 
 **You should see:** the worker Ready at the pool's version, with the expected location and capacity. No separate join credential is copied.
 
-**If not:** install the packages named in the terminal refusal and follow its retry instruction. A worker without suitable virtualization or room does not offer isolated Docker.
+**If not:** v1.0 setup installs missing host packages it identifies. If APT fails or an older installer asks you to install a package, fix the package error and follow the printed retry instructions. A worker without suitable virtualization or room does not offer isolated Docker.
 
 ## Set up storage and pass a file between jobs
 
