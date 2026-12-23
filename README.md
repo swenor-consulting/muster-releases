@@ -485,9 +485,9 @@ Use Kubernetes' [non-graceful shutdown procedure](https://kubernetes.io/docs/con
 
 ## Upgrade a joined pool
 
-Hosted does not yet offer upgrade commands from v1.0.0 to v1.0.1. Keep using the version that serves your pool. A release notice is not an upgrade offer, and the installer for a new machine does not upgrade an existing pool.
+On your v1.0.0 pool, open **See upgrade commands** when Hosted offers it for v1.0.1. If all you see is a release notice, keep using the serving version. The installer for a new machine does not upgrade an existing pool.
 
-The sequence below applies only if Hosted enables **See upgrade commands** for your exact v1.0.0 pool and it meets the target build's [in-place upgrade requirements](https://github.com/swenor-consulting/muster/blob/62e8be7012baa0aa73d6aa536f23fe8d19d6fcea/README.md#upgrade-a-joined-pool). The shown temporary worker access is for pools without retained cache reservations. Stop if a privileged Docker worker is still joined, even if withdrawn. Pools with retained cache reservations or a store must meet the separate requirements in the target guide; do not substitute a general admin credential into the Hosted commands.
+Use these instructions only for an existing Hosted pool with no artifact store and no retained worker or main-machine cache reservations. All machines must start on v1.0.0, and Hosted needs a current report that lists each machine. Keep the same machines, pool settings, k3s and Cilium versions. A worker enrolled for privileged Docker blocks the upgrade even if withdrawn; never send it upgrade credentials. For isolated Docker with Kata, all enrolled Kata machines must be Ready with available slots and must keep their verified runtime, helper and disk reservations. If your pool does not meet these requirements, stop rather than substituting a pool administrator credential, removing storage, or reinstalling over the pool.
 
 1. Back up the serving executable, active pool file, address and worker settings. Stop development runs.
 2. Before the first target `install` on the main, fetch and verify v1.0.1 on **every** machine with its serving `muster release fetch v1.0.1 --output FILE`. Use the versioned path shown by Hosted for `FILE`; do not replace the serving executable.
@@ -567,7 +567,7 @@ Use this if you are restoring an original personal App or reconnecting an empty 
 - Use Linux amd64 and machines you control. Keep a pool for your own projects; use a different pool for another owner. Hosted Add does not attach a pool installed by hand. Don't route fork jobs to organization-level Muster runners (including indirect `pull_request_target` and `workflow_run` triggers). Personal public repositories use the explicit opt-in and approval above.
 - Development runs are native commands, not GitHub jobs: no Docker, local environment, workflow setup, persistent workspace or result-file downloads. One run at a time; upload and output total 256 MiB. GitHub jobs get room first. Revoking a bundle prevents new requests; it doesn't stop an existing run. SSH mode does not answer prompts or forward your agent.
 - Files between jobs is not a shared build cache and v1.0 uses R2, not general S3. Ordinary GitHub artifact actions and GitHub caches still work. Deploy is a dedicated protected-repository route, not a general production runner.
-- At launch, no general Hosted upgrade-command pair or promise of in-place upgrades from v0.x. There is no one-click upgrade or automatic Kata rotation on release. A signed release or visible machine is not a compatibility guarantee.
+- Hosted upgrade commands are limited to the exact version pair and eligible pool described above. There is no general in-place upgrade from v0.x, one-click upgrade, or automatic Kata rotation on release. A signed release or visible machine is not a compatibility guarantee.
 
 ## Verify a download by hand
 
