@@ -385,8 +385,10 @@ not tell you whether the command is still running.
 
 If the former command may still be running, the Kubernetes API is offline,
 or you cannot confirm the exact failed step, stop. Keep the existing pool and
-its data intact. Ask for help with the versions, the affected machine and
-redacted status output before retrying. Do not clear the recorded phase, rerun
+its data intact. Ask the person who invited you to Muster, or
+[open an issue in this repository](https://github.com/swenor-consulting/muster-releases/issues/new)
+with the versions, the affected machine and redacted status output. Never post
+keys, access files or links from setup. Do not clear the recorded phase, rerun
 `install` or `join` from the older executable, or change pool membership to
 get around a refusal. After the interrupted step is resolved, follow the
 [upgrade procedure](#upgrade-a-joined-pool) for that exact supported pair.
