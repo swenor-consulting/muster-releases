@@ -30,7 +30,7 @@ Check these before you create a pool.
 1. Open [Muster Hosted](https://muster.swenor.app/) and choose **Sign in with GitHub** using the account your inviter expects. If you see **Waiting for approval**, ask the inviter to activate that account.
 2. Choose a machine you control: Ubuntu 24.04 LTS or newer, Linux amd64, kernel 6.8 or newer, systemd, cgroup v2, AppArmor, and nft-backed iptables. It must not be running Kubernetes or another CNI.
 3. Have outbound HTTPS and `sudo`, `curl`, `openssh-client`, `coreutils`, `diffutils` and UFW. The signed setup command needs `ssh-keygen`, `sha256sum` and `cmp` before it can run Muster. On a minimal Ubuntu image, also check `iproute2`, `nftables`, `iptables` and `apparmor`; Ubuntu usually includes them. During setup Muster checks for missing host tools and installs the packages it identifies: `ipset`, `wireguard-tools`, the kernel's `bpftool` (`linux-tools-$(uname -r)` on Ubuntu 24.04; `bpftool` from Ubuntu 26.04), and any missing packaged networking or AppArmor tools. If APT cannot supply a package, fix the package error and follow the printed resume command.
-4. Reserve at least two CPUs, space for a 1 GiB job after system reservations and 4 GiB of allocatable temporary storage. `uname -r`, `stat -fc %T /sys/fs/cgroup` (expect `cgroup2fs`), `sudo aa-status` and `iptables --version` (expect `nf_tables`) help check the host. For first-time GitHub App setup, use a physical main machine or a VM with hardware virtualization, even for native jobs. Hosted enables isolated Docker by default on capable machines: plan for about 100 GiB free on `/` (budget a 120 GiB disk or larger; check `df -h /`). With less space, select **Add without isolated Docker** before copying the command. If the first command is already on screen, open **Trouble with the command?**, select that option, and choose **Make a new command** before using it.
+4. Reserve at least two CPUs, space for a 1 GiB job after system reservations and 4 GiB of allocatable temporary storage. `uname -r`, `stat -fc %T /sys/fs/cgroup` (expect `cgroup2fs`), `sudo aa-status` and `iptables --version` (expect `nf_tables`) help check the host. For first-time GitHub App setup, use a physical main machine or a VM with hardware virtualization, even for native jobs. Only isolated Docker needs about 100 GB free on `/` to fit its first slot on a typical small disk; check `df -h /`. If that slot will not fit, v1.0.1 Hosted setup continues with native jobs automatically on the main machine or a worker. Choose **Add without isolated Docker** if you want native jobs regardless of disk space. If the first command is already on screen, open **Trouble with the command?**, select that option, and choose **Make a new command** before using it.
 5. Pick a GitHub repository you can manage or ask the organization owner to make the connection.
 
 **You should see:** a working Hosted sign-in and a usable shell with sudo on the machine.
@@ -105,10 +105,10 @@ Run this on the machine you intend to add, not on your laptop or the current mai
 1. Choose **View the script** if shown.
 2. Choose **Copy command**.
 3. On the machine, sign in as your normal user and use a directory only you can write.
-4. Check the command's shape before pasting. For a new pool, Hosted offers v1.0.0. Use the exact version on the page and its actual key; `<KEY>` is a placeholder:
+4. Check the command's shape before pasting. For a new pool, Hosted offers v1.0.1. Use the exact version on the page and its actual key; `<KEY>` is a placeholder:
 
    ```sh
-   curl -fsSL https://get.muster.swenor.app/v1.0.0 | sh -s -- <KEY>
+   curl -fsSL https://get.muster.swenor.app/v1.0.1 | sh -s -- <KEY>
    ```
 
 5. Run the exact command once. The version has three decimal components and the official URL has no query or fragment. The value after `--` is 32 characters of `A–Z` or `2–7`. The site's copied command uses `curl -L`; to require a direct 200 without redirects, [use the saved-file procedure](#download-and-inspect-the-installer) instead.
@@ -117,7 +117,7 @@ Run this on the machine you intend to add, not on your laptop or the current mai
 
 **If not:** do not change the offered version or weaken HTTPS. The one-time key can be visible in command history and expires after 15 minutes. Keep it private and follow the reported recovery before requesting another one.
 
-If main-machine setup stops for lack of disk space, enlarge the disk and its root filesystem and run the printed key-free `add` command; to start over without isolated Docker, first run `sudo /var/lib/muster-machine-add/muster uninstall` on the incomplete main machine, then use **Remove machine** for that entry in **Your machines**, select **Add without isolated Docker**, and make or create a new command as offered.
+If an older main-machine setup already stopped because isolated Docker needed more disk, enlarge the disk and its root filesystem and run the printed key-free `add` command. To start over without isolated Docker, first run `sudo /var/lib/muster-machine-add/muster uninstall` on the incomplete main machine, then use **Remove machine** for that entry in **Your machines**, select **Add without isolated Docker**, and make or create a new command as offered. If v1.0.1 stops for a different disk or setup error, follow the terminal instructions; native fallback does not bypass other checks.
 
 ### Use the serving command
 
@@ -424,7 +424,7 @@ If SSH refuses forwarding, check the agreed login and forwarding policy with the
 Use Hosted for a current view, or check locally when contact is stale.
 
 1. Open **Your machines** and check the report time, version and Ready state.
-2. On the main run `sudo muster status` if the report is stale or a job is stuck.
+2. On the main run `sudo muster status --config /var/lib/muster-machine-add/pool.yaml` if the report is stale or a job is stuck.
 3. If you want optional live reads of selected private repository and workflow names, job details, timing and machine history, run `sudo muster link --enable-reads` on the main.
 4. Read the notice and type `yes` only if you want to grant those reads.
 
@@ -449,7 +449,7 @@ Pause a worker temporarily; remove it only if it is leaving the pool.
 Remove workers before the main; use the guided drain for a reachable worker.
 
 1. In Hosted select the worker's **Let it finish, then remove** if offered.
-2. When directed, run `sudo muster withdraw --node NODE` on the main, with the exact Kubernetes Node name.
+2. When directed, or if the guided drain is unavailable, run `sudo muster withdraw --node NODE` on the main using the serving executable and exact Kubernetes Node name. Withdraw before checking for unfinished jobs so new jobs cannot take their place.
 3. Wait until the worker has no unfinished runner pods. If the guided drain is unavailable, check on the main:
 
    ```sh
@@ -485,15 +485,16 @@ Use Kubernetes' [non-graceful shutdown procedure](https://kubernetes.io/docs/con
 
 ## Upgrade a joined pool
 
-Hosted does not offer a general upgrade to v1.0.0. Keep using the release that serves your pool unless an upgrade explicitly supports both your installed version and pool configuration.
+On your v1.0.0 pool, open **See upgrade commands** when Hosted offers it for v1.0.1. If all you see is a release notice, keep using the serving version. The installer for a new machine does not upgrade an existing pool.
 
-1. Look for **See upgrade commands** for the exact pool in Hosted. If you see only a version notice, stop.
-2. Back up the serving executable, active pool file, address and worker settings.
-3. Stop development runs before the upgrade.
-4. Copy the first main block to the main machine to fetch and verify the exact target.
-5. Run each worker block on the named machine in the order shown; keep temporary access files private and follow the consumption/cleanup instructions.
-6. Run the final block on the main.
-7. Run `sudo muster status` with the serving executable and then a fresh GitHub workflow.
+Use these instructions only for an existing Hosted pool with no artifact store and no retained worker or main-machine cache reservations. All machines must start on v1.0.0, and Hosted needs a current report that lists each machine. Keep the same machines, pool settings, k3s and Cilium versions. A worker enrolled for privileged Docker blocks the upgrade even if withdrawn; never send it upgrade credentials. For isolated Docker with Kata, all enrolled Kata machines must be Ready with available slots and must keep their verified runtime, helper and disk reservations. If your pool does not meet these requirements, stop rather than substituting a pool administrator credential, removing storage, or reinstalling over the pool.
+
+1. Back up the serving executable, active pool file, address and worker settings. Stop development runs.
+2. Before the first target `install` on the main, fetch and verify v1.0.1 on **every** machine with its serving `muster release fetch v1.0.1 --output FILE`. Use the versioned path shown by Hosted for `FILE`; do not replace the serving executable.
+3. Run the target `install` block on the main with the existing install inputs.
+4. Run each worker's access and `join` blocks in order on the named machines. Keep temporary access files private and follow the consumption and cleanup instructions.
+5. Run the final `install` block on the main.
+6. On the main run `sudo /var/lib/muster-machine-add/muster-v1.0.1 status --config /var/lib/muster-machine-add/pool.yaml`, then run a fresh GitHub workflow.
 
 **You should see:** the target version on Ready machines and a successful new job. Existing GitHub jobs can keep running under the supported procedure; new assignments can briefly wait.
 
@@ -509,6 +510,8 @@ Use this to retire the pool without deleting the data you keep outside it.
 4. On the main run `sudo muster uninstall` using the serving executable.
 5. Check GitHub for remaining registrations.
 6. After successful cleanup, remove the machine in Hosted.
+
+If you intend to permanently delete managed isolated Docker storage, save the serving executable outside the uninstall paths before either uninstall mode (for a site-installed binary, `sudo cp /var/lib/muster-machine-add/muster /root/muster-purge`). After uninstall succeeds, run its printed `sudo muster purge-kata-storage …` command with `/root/muster-purge` in place of `muster` and all arguments unchanged, then delete the saved executable.
 
 **You should see:** local components and runner registrations removed; your GitHub App, bucket, original pool file and operator firewall rules remain.
 
@@ -537,7 +540,7 @@ Use the offline path only when the original App or grant cannot be restored and 
 Use this when an upgrade step stops. A recorded phase is not proof that its previous process exited.
 
 1. Keep both versions of the executable, the active pool file, worker settings and recorded phase.
-2. On the main run `sudo muster status` with the serving executable.
+2. On the main run `sudo muster status --config /var/lib/muster-machine-add/pool.yaml` with the serving executable.
 3. Check that the old upgrade command is no longer running.
 4. Compare the reported phase, named machine and prior/target versions with the upgrade page.
 5. Use **Continue** or **Review the final upgrade step** only when the page offers it for that exact state.
@@ -566,7 +569,7 @@ Use this if you are restoring an original personal App or reconnecting an empty 
 - Use Linux amd64 and machines you control. Keep a pool for your own projects; use a different pool for another owner. Hosted Add does not attach a pool installed by hand. Don't route fork jobs to organization-level Muster runners (including indirect `pull_request_target` and `workflow_run` triggers). Personal public repositories use the explicit opt-in and approval above.
 - Development runs are native commands, not GitHub jobs: no Docker, local environment, workflow setup, persistent workspace or result-file downloads. One run at a time; upload and output total 256 MiB. GitHub jobs get room first. Revoking a bundle prevents new requests; it doesn't stop an existing run. SSH mode does not answer prompts or forward your agent.
 - Files between jobs is not a shared build cache and v1.0 uses R2, not general S3. Ordinary GitHub artifact actions and GitHub caches still work. Deploy is a dedicated protected-repository route, not a general production runner.
-- At launch, no general Hosted upgrade-command pair or promise of in-place upgrades from v0.x. There is no one-click upgrade or automatic Kata rotation on release. A signed release or visible machine is not a compatibility guarantee.
+- Hosted upgrade commands are limited to the exact version pair and eligible pool described above. There is no general in-place upgrade from v0.x, one-click upgrade, or automatic Kata rotation on release. A signed release or visible machine is not a compatibility guarantee.
 
 ## Verify a download by hand
 
@@ -574,6 +577,7 @@ Choose the installer only for adding a machine; choose the verified program for 
 
 ### Supported Hosted installers
 
+- [v1.0.1](https://get.muster.swenor.app/v1.0.1)
 - [v1.0.0](https://get.muster.swenor.app/v1.0.0)
 - [v0.9.0](https://get.muster.swenor.app/v0.9.0)
 - [v0.8.0](https://get.muster.swenor.app/v0.8.0)
@@ -619,7 +623,7 @@ Use `curl`, OpenSSH `ssh-keygen` and coreutils to verify the exact published tag
    ```sh
    (
      set -eu
-     release=v1.0.0
+     release=v1.0.1
      base="https://github.com/swenor-consulting/muster-releases/releases/download/$release"
      work=$(mktemp -d ./.muster-release.XXXXXXXX)
      trap 'rm -rf -- "$work"' EXIT
