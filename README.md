@@ -30,7 +30,7 @@ Check these before you create a pool.
 1. Open [Muster Hosted](https://muster.swenor.app/) and choose **Sign in with GitHub** using the account your inviter expects. If you see **Waiting for approval**, ask the inviter to activate that account.
 2. Choose a machine you control: Ubuntu 24.04 LTS or newer, Linux amd64, kernel 6.8 or newer, systemd, cgroup v2, AppArmor, and nft-backed iptables. It must not be running Kubernetes or another CNI.
 3. Have outbound HTTPS and `sudo`, `curl`, `openssh-client`, `coreutils`, `diffutils` and UFW. The signed setup command needs `ssh-keygen`, `sha256sum` and `cmp` before it can run Muster. On a minimal Ubuntu image, also check `iproute2`, `nftables`, `iptables` and `apparmor`; Ubuntu usually includes them. During setup Muster checks for missing host tools and installs the packages it identifies: `ipset`, `wireguard-tools`, the kernel's `bpftool` (`linux-tools-$(uname -r)` on Ubuntu 24.04; `bpftool` from Ubuntu 26.04), and any missing packaged networking or AppArmor tools. If APT cannot supply a package, fix the package error and follow the printed resume command.
-4. Reserve at least two CPUs, space for a 1 GiB job after system reservations and 4 GiB of allocatable temporary storage. `uname -r`, `stat -fc %T /sys/fs/cgroup` (expect `cgroup2fs`), `sudo aa-status` and `iptables --version` (expect `nf_tables`) help check the host. `free -h` and `df -h /var/lib` show host totals, not what a job can use. For isolated Docker, choose a host or VM with hardware virtualization and room for a Kata job.
+4. Reserve at least two CPUs, space for a 1 GiB job after system reservations and 4 GiB of allocatable temporary storage. `uname -r`, `stat -fc %T /sys/fs/cgroup` (expect `cgroup2fs`), `sudo aa-status` and `iptables --version` (expect `nf_tables`) help check the host. For first-time GitHub App setup, use a physical main machine or a VM with hardware virtualization, even for native jobs. Hosted enables isolated Docker by default on capable machines: plan for about 100 GiB free on `/` (budget a 120 GiB disk or larger; check `df -h /`). With less space, select **Add without isolated Docker** before copying the command. If the first command is already on screen, open **Trouble with the command?**, select that option, and choose **Make a new command** before using it.
 5. Pick a GitHub repository you can manage or ask the organization owner to make the connection.
 
 **You should see:** a working Hosted sign-in and a usable shell with sudo on the machine.
@@ -117,12 +117,14 @@ Run this on the machine you intend to add, not on your laptop or the current mai
 
 **If not:** do not change the offered version or weaken HTTPS. The one-time key can be visible in command history and expires after 15 minutes. Keep it private and follow the reported recovery before requesting another one.
 
+If main-machine setup stops for lack of disk space, enlarge the disk and its root filesystem and run the printed key-free `add` command; to start over without isolated Docker, first run `sudo /var/lib/muster-machine-add/muster uninstall` on the incomplete main machine, then use **Remove machine** for that entry in **Your machines**, select **Add without isolated Docker**, and make or create a new command as offered.
+
 ### Use the serving command
 
 Use the executable which installed the pool or joined the machine for further administration.
 
 1. For the first setup, run `sudo muster version` on the main machine you just added.
-2. If setup named a different executable in its terminal instructions, run that full path with `version` instead.
+2. If setup named a different executable, run that full path with `version`; if `muster` is not on PATH on a site-added machine and no other path was named, run `sudo /var/lib/muster-machine-add/muster version`.
 3. Substitute that path for `muster` whenever a later step refers to the serving executable.
 
 **You should see:** the same version as **Muster version** in the current Hosted report. `version` is sufficient. If you later need to reconcile the main, ordinary `sudo muster install` uses the saved inputs and prints the recorded pool file.
