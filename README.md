@@ -424,7 +424,7 @@ If SSH refuses forwarding, check the agreed login and forwarding policy with the
 Use Hosted for a current view, or check locally when contact is stale.
 
 1. Open **Your machines** and check the report time, version and Ready state.
-2. On the main run `sudo muster status` if the report is stale or a job is stuck.
+2. On the main run `sudo muster status --config /var/lib/muster-machine-add/pool.yaml` if the report is stale or a job is stuck.
 3. If you want optional live reads of selected private repository and workflow names, job details, timing and machine history, run `sudo muster link --enable-reads` on the main.
 4. Read the notice and type `yes` only if you want to grant those reads.
 
@@ -494,7 +494,7 @@ Use these instructions only for an existing Hosted pool with no artifact store a
 3. Run the target `install` block on the main with the existing install inputs.
 4. Run each worker's access and `join` blocks in order on the named machines. Keep temporary access files private and follow the consumption and cleanup instructions.
 5. Run the final `install` block on the main.
-6. Run `muster status` with the target executable on the main and then a fresh GitHub workflow.
+6. On the main run `sudo /var/lib/muster-machine-add/muster-v1.0.1 status --config /var/lib/muster-machine-add/pool.yaml`, then run a fresh GitHub workflow.
 
 **You should see:** the target version on Ready machines and a successful new job. Existing GitHub jobs can keep running under the supported procedure; new assignments can briefly wait.
 
@@ -538,7 +538,7 @@ Use the offline path only when the original App or grant cannot be restored and 
 Use this when an upgrade step stops. A recorded phase is not proof that its previous process exited.
 
 1. Keep both versions of the executable, the active pool file, worker settings and recorded phase.
-2. On the main run `sudo muster status` with the serving executable.
+2. On the main run `sudo muster status --config /var/lib/muster-machine-add/pool.yaml` with the serving executable.
 3. Check that the old upgrade command is no longer running.
 4. Compare the reported phase, named machine and prior/target versions with the upgrade page.
 5. Use **Continue** or **Review the final upgrade step** only when the page offers it for that exact state.
