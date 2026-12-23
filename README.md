@@ -511,6 +511,8 @@ Use this to retire the pool without deleting the data you keep outside it.
 5. Check GitHub for remaining registrations.
 6. After successful cleanup, remove the machine in Hosted.
 
+If you intend to permanently delete managed isolated Docker storage, save the serving executable outside the uninstall paths before either uninstall mode (for a site-installed binary, `sudo cp /var/lib/muster-machine-add/muster /root/muster-purge`). After uninstall succeeds, run its printed `sudo muster purge-kata-storage …` command with `/root/muster-purge` in place of `muster` and all arguments unchanged, then delete the saved executable.
+
 **You should see:** local components and runner registrations removed; your GitHub App, bucket, original pool file and operator firewall rules remain.
 
 **If not:** preserve the state and executable and follow the reported resume instructions. Don't delete isolated-Docker backing or tear down Kubernetes to force a check. If the App or grant is permanently gone, follow the offline path.
