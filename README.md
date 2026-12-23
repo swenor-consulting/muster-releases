@@ -373,3 +373,40 @@ using the verified v0.8.0 binary that serves your pool, then type `yes`.
 For example, if you installed from a verified `./muster-next` and still use
 that file, run `sudo ./muster-next link --enable-reads` from its directory.
 Pools newly linked on v0.8.0 use the new notice when they link.
+
+## Recover an interrupted upgrade
+
+If an upgrade command stops before its step finishes, do not restart the
+upgrade. Keep both verified executables, the same pool file and install
+arguments, and the worker settings. On the main machine, run `muster status`
+using the verified serving executable and note the recorded phase, the node
+and the prior and target revisions it reports. A recorded phase alone does
+not tell you whether the command is still running.
+
+If the former command may still be running, the Kubernetes API is offline,
+or you cannot confirm the exact failed step, stop. Keep the existing pool and
+its data intact. Ask the person who invited you to Muster, or
+[open an issue in this repository](https://github.com/swenor-consulting/muster-releases/issues/new)
+with the versions, the affected machine and redacted status output. Never post
+keys, access files or links from setup. Do not clear the recorded phase, rerun
+`install` or `join` from the older executable, or change pool membership to
+get around a refusal. After the interrupted step is resolved, follow the
+[upgrade procedure](#upgrade-a-joined-pool) for that exact supported pair.
+
+## Restore a personal GitHub App after reinstall
+
+If your pool used a personal repository App, keep it installed on GitHub until
+you know no other pool uses it. In GitHub App settings, compare the App ID
+with `id` under `githubRepositoryApps` in the configuration of every pool that
+might use it. If you cannot verify that none uses it, leave it installed.
+
+To restore the same App after reinstall, restore the intended repositories
+under `scope.repositories` and the App ID, installation ID and original
+private-key file path under `githubRepositoryApps` from your saved pool file.
+Keep the key readable only by the operator who needs it; restore any previous
+explicit opt-in for a public repository and keep the App's exact selected
+repositories on GitHub. On the main machine rerun the `install` command for
+that pool using the verified serving executable and restored file. Check that
+the intended repositories can run jobs. If the original key, App identity or
+grant cannot be verified, stop; do not substitute a different account's App or
+delete the old App to clear the error.
