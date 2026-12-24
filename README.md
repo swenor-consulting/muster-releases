@@ -523,7 +523,7 @@ Use an existing website pool with a current report that lists every machine. Sta
 2. Open **See upgrade commands**. If the page only shows a release notice, keep using the serving version. The new-machine installer does not upgrade a pool.
 3. Run the fetch block on **every** machine. Wait for `Verified v1.1.0` on each one. Keep the old binaries.
 4. Run the target `install` block on the main. Run the access and `join` blocks for each worker, one at a time, on the machines named on the page.
-5. Run the final `install` block on the main. When the main and all workers report v1.1.0 and are Ready, check `sudo muster status` on the main and run a fresh GitHub job. The upgraded machines are set up for future website upgrades, subject to the limits above.
+5. Run the final `install` block on the main. When the main and all workers report v1.1.0 and are Ready, run `sudo /var/lib/muster-machine-add/muster-v1.1.0 status` on the main and run a fresh GitHub job. Use that verified target path if the final step warns it could not update the usual `muster` executable. The upgraded machines are set up for future website upgrades, subject to the limits above.
 
 Use fresh temporary access for each worker. Keep the file private and delete the main's original after each `join`. If a step stops, delete any remaining copies and withdraw unused access on the main with the target executable: `sudo /var/lib/muster-machine-add/muster-v1.1.0 upgrade-access --worker WORKER_NODE --withdraw`. Use the worker's exact node name. Follow [upgrade recovery](#recover-an-interrupted-upgrade) before rerunning any step.
 
@@ -575,7 +575,7 @@ Use this when the page says **Interrupted** or a by-hand step stops. Do not star
 
 **You should see:** the expected version on Ready machines. Once the main reports completion, the website can show **Done**.
 
-**If not:** if status is missing, the old process may still be running, the API is offline or the instructions do not match, stop and [get help with redacted status](#watch-the-pool-and-solve-common-problems). Don't clear the recorded step, run an older `install` or `join`, reuse a temporary credential or change membership to bypass a refusal.
+**If not:** stop and [get help with redacted status](#watch-the-pool-and-solve-common-problems) if status only links back here, the old process may still be running, the API is offline or the instructions do not match. Don't clear the recorded step, run an older `install` or `join`, reuse a temporary credential or change membership to bypass a refusal.
 
 ## Restore a personal GitHub App after reinstall
 
