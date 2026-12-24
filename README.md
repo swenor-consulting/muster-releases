@@ -498,7 +498,7 @@ These steps apply only once **Machines** offers v1.1.4 to your pool.
 
 If the upgrade stops at a machine and the page offers **Upgrade** again, fix the reason shown and confirm again. Machines already verified at the new version are skipped. If the page says **Interrupted**, follow [upgrade recovery](#recover-an-interrupted-upgrade) instead.
 
-The website can upgrade eligible pools with one machine or several, including isolated Docker and existing cache reservations. It does not change those reservations or install a different isolated Docker helper. It cannot skip an intermediate version the page says is required. A joined privileged Docker worker blocks the upgrade, even if withdrawn; never give it pool credentials. For a pool installed by hand without website setup, use `sudo muster upgrade v1.1.4` on the main machine if the pool supports that target. If a power cut stops that command, bring the machine back online and run the same command again. Linking its reports to the website does not enable website upgrades.
+The website can upgrade eligible pools with one machine or several, including isolated Docker and existing cache reservations. It does not change those reservations or install a different isolated Docker helper. It cannot skip an intermediate version the page says is required. A joined privileged Docker worker blocks the upgrade, even if withdrawn; never give it pool credentials. For a pool installed by hand without website setup, use `sudo muster upgrade v1.1.4` on the main machine if the pool supports that target. Linking its reports to the website does not enable website upgrades.
 
 #### A worker is not set up for upgrades from the site
 
@@ -515,6 +515,8 @@ Use an existing website pool with a current report that lists every machine. Sta
 5. Run the final `install` block on the main. When the main and all workers report v1.1.4 and are Ready, run `sudo /var/lib/muster-machine-add/muster-v1.1.4 status` on the main and run a fresh GitHub job. Use that verified target path if the final step warns it could not update the usual `muster` executable. The upgraded machines are set up for future website upgrades, subject to the limits above.
 
 Use fresh temporary access for each worker. Keep the file private and delete the main's original after each `join`. If a step stops, delete any remaining copies and withdraw unused access on the main with the target executable: `sudo /var/lib/muster-machine-add/muster-v1.1.4 upgrade-access --worker WORKER_NODE --withdraw`. Use the worker's exact node name. Follow [upgrade recovery](#recover-an-interrupted-upgrade) before rerunning any step.
+
+If a machine loses power during a [supported manual isolated Docker upgrade](https://github.com/swenor-consulting/muster-releases/releases/tag/v1.1.4), bring it back online, check `muster status`, and rerun the same command when the status tells you to retry.
 
 ## Uninstall the pool
 
