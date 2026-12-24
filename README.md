@@ -500,7 +500,7 @@ The website can upgrade eligible pools with one machine or several, including is
 
 #### A worker is not set up for upgrades from the site
 
-If the page names a worker that is not set up for upgrades from the site, run `sudo muster add` without a key on that worker. After the worker checks in, choose **Upgrade** again when offered. If an upgrade is already in progress, follow the page's instructions for the target instead.
+If the page names a worker that is not set up for upgrades from the site, run `sudo muster add` without a key on a worker added through the site; for a worker joined by hand, use its `join` command instead. After the worker checks in, choose **Upgrade** again when offered. If an upgrade is already in progress, follow the page's instructions for the target instead.
 
 ### From v1.0.x to v1.1.1: upgrade by hand
 
