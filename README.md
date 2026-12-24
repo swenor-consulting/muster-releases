@@ -105,10 +105,10 @@ Run this on the machine you intend to add, not on your laptop or the current mai
 1. Choose **View the script** if shown.
 2. Choose **Copy command**.
 3. On the machine, sign in as your normal user and use a directory only you can write.
-4. Check the command's shape before pasting. For a new pool, Hosted offers v1.1.1. Use the exact version on the page and its actual key; `<KEY>` is a placeholder:
+4. Check the command's shape before pasting. For a new pool, Hosted offers v1.1.2. Use the exact version on the page and its actual key; `<KEY>` is a placeholder:
 
    ```sh
-   curl -fsSL https://get.muster.swenor.app/v1.1.1 | sh -s -- <KEY>
+   curl -fsSL https://get.muster.swenor.app/v1.1.2 | sh -s -- <KEY>
    ```
 
 5. Run the exact command once. The version has three decimal components and the official URL has no query or fragment. The value after `--` is 32 characters of `A–Z` or `2–7`. The site's copied command uses `curl -L`; to require a direct 200 without redirects, [use the saved-file procedure](#download-and-inspect-the-installer) instead.
@@ -487,9 +487,11 @@ Use Kubernetes' [non-graceful shutdown procedure](https://kubernetes.io/docs/con
 
 ## Upgrade a joined pool
 
-### From v1.1.1 onward: upgrade from the website
+### From v1.1.2: when a website upgrade is offered
 
-1. Open **Machines** for your pool. When a newer version is offered, choose **Upgrade**.
+v1.1.2 prepares eligible pools for a later supported website upgrade. These steps apply only once **Machines** offers a newer version.
+
+1. Open **Machines** for your pool and choose **Upgrade**.
 2. Check the version and machine order, then choose **Start upgrade**.
 3. Muster verifies the release on each machine and updates the main machine, then the workers one at a time. Running GitHub jobs keep going. Allow about a minute per machine when all goes well; new jobs may wait while a machine switches.
 4. The page shows the current step, the machine and the versions it has verified. You can close it at any time and come back. When it shows **Done**, check the versions and run a fresh GitHub job.
@@ -502,17 +504,17 @@ The website can upgrade eligible pools with one machine or several, including is
 
 If the page names a worker that is not set up for upgrades from the site, run `sudo muster add` without a key on a worker added through the site; for a worker joined by hand, use its `join` command instead. After the worker checks in, choose **Upgrade** again when offered. If an upgrade is already in progress, follow the page's instructions for the target instead.
 
-### From v1.0.x to v1.1.1: upgrade by hand
+### From v1.0.x to v1.1.2: upgrade by hand
 
 Use an existing website pool with a current report that lists every machine. Start with all machines on the same supported v1.0.x version. Keep membership, pool settings, k3s and Cilium unchanged. Enrolled isolated Docker machines must be Ready with a free slot and keep their runtime, helper and disk reservations. If you added a runner cache by hand or still have a privileged Docker worker joined, don't use the copied commands.
 
 1. Back up the serving executable, active pool file, address and worker settings. Stop development runs.
-2. Open **See upgrade commands**. If the page only shows a release notice, keep using the serving version. The new-machine installer does not upgrade a pool.
-3. Run the fetch block on **every** machine. Wait for `Verified v1.1.1` on each one. Keep the old binaries.
+2. Open **See upgrade commands** when **Machines** offers v1.1.2. If the page does not offer that version, these steps do not apply. The new-machine installer does not upgrade a pool.
+3. Run the fetch block on **every** machine. Wait for `Verified v1.1.2` on each one. Keep the old binaries.
 4. Run the target `install` block on the main. Run the access and `join` blocks for each worker, one at a time, on the machines named on the page.
-5. Run the final `install` block on the main. When the main and all workers report v1.1.1 and are Ready, run `sudo /var/lib/muster-machine-add/muster-v1.1.1 status` on the main and run a fresh GitHub job. Use that verified target path if the final step warns it could not update the usual `muster` executable. The upgraded machines are set up for future website upgrades, subject to the limits above.
+5. Run the final `install` block on the main. When the main and all workers report v1.1.2 and are Ready, run `sudo /var/lib/muster-machine-add/muster-v1.1.2 status` on the main and run a fresh GitHub job. Use that verified target path if the final step warns it could not update the usual `muster` executable. The upgraded machines are set up for future website upgrades, subject to the limits above.
 
-Use fresh temporary access for each worker. Keep the file private and delete the main's original after each `join`. If a step stops, delete any remaining copies and withdraw unused access on the main with the target executable: `sudo /var/lib/muster-machine-add/muster-v1.1.1 upgrade-access --worker WORKER_NODE --withdraw`. Use the worker's exact node name. Follow [upgrade recovery](#recover-an-interrupted-upgrade) before rerunning any step.
+Use fresh temporary access for each worker. Keep the file private and delete the main's original after each `join`. If a step stops, delete any remaining copies and withdraw unused access on the main with the target executable: `sudo /var/lib/muster-machine-add/muster-v1.1.2 upgrade-access --worker WORKER_NODE --withdraw`. Use the worker's exact node name. Follow [upgrade recovery](#recover-an-interrupted-upgrade) before rerunning any step.
 
 ## Uninstall the pool
 
@@ -584,15 +586,19 @@ Use this if you are restoring an original personal App or reconnecting an empty 
 - Use Linux amd64 and machines you control. Keep a pool for your own projects; use a different pool for another owner. Hosted Add does not attach a pool installed by hand. Don't route fork jobs to organization-level Muster runners (including indirect `pull_request_target` and `workflow_run` triggers). Personal public repositories use the explicit opt-in and approval above.
 - Development runs are native commands, not GitHub jobs: no Docker, local environment, workflow setup, persistent workspace or result-file downloads. One run at a time; upload and output total 256 MiB. GitHub jobs get room first. Revoking a bundle prevents new requests; it doesn't stop an existing run. SSH mode does not answer prompts or forward your agent.
 - Files between jobs is not a shared build cache and v1.0 uses R2, not general S3. Ordinary GitHub artifact actions and GitHub caches still work. Deploy is a dedicated protected-repository route, not a general production runner.
-- Website upgrades start from v1.1.1 on eligible pools set up on the website. Upgrade from v1.0.x to v1.1.1 by hand when offered. There is no general in-place upgrade from v0.x or automatic isolated Docker helper rotation on release. A signed release or visible machine is not a compatibility guarantee.
+- Eligible website pools on v1.1.2 can use a later supported website upgrade when **Machines** offers it. Upgrade from v1.0.x to v1.1.2 by hand when offered. Hosted does not offer v1.1.0 or v1.1.1 as upgrade targets. There is no general in-place upgrade from v0.x or automatic isolated Docker helper rotation on release. A signed release or visible machine is not a compatibility guarantee.
 
 ## Verify a download by hand
 
 Choose the installer only for adding a machine; choose the verified program for an existing Linux amd64 development machine.
 
+For an existing pool, Hosted can still use the matching installer for a pool on the v1.1.0 or v1.1.1 preview. Neither preview is offered for new pools.
+
 ### Supported Hosted installers
 
+- [v1.1.2](https://get.muster.swenor.app/v1.1.2)
 - [v1.1.1](https://get.muster.swenor.app/v1.1.1)
+- [v1.1.0](https://get.muster.swenor.app/v1.1.0)
 - [v1.0.1](https://get.muster.swenor.app/v1.0.1)
 - [v1.0.0](https://get.muster.swenor.app/v1.0.0)
 - [v0.9.0](https://get.muster.swenor.app/v0.9.0)
@@ -639,7 +645,7 @@ Use `curl`, OpenSSH `ssh-keygen` and coreutils to verify the exact published tag
    ```sh
    (
      set -eu
-     release=v1.1.1
+     release=v1.1.2
      base="https://github.com/swenor-consulting/muster-releases/releases/download/$release"
      work=$(mktemp -d ./.muster-release.XXXXXXXX)
      trap 'rm -rf -- "$work"' EXIT
