@@ -596,6 +596,7 @@ For an existing pool, Hosted can still use the matching installer for a pool on 
 
 ### Supported Hosted installers
 
+- [v1.1.3](https://get.muster.swenor.app/v1.1.3)
 - [v1.1.2](https://get.muster.swenor.app/v1.1.2)
 - [v1.1.1](https://get.muster.swenor.app/v1.1.1)
 - [v1.1.0](https://get.muster.swenor.app/v1.1.0)
