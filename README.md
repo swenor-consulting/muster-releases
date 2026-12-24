@@ -1,6 +1,6 @@
 # Muster releases
 
-Muster runs GitHub Actions on a pool of Linux machines you own. Start with one main machine; add workers when you need more room. This guide covers v1.0.
+Muster runs GitHub Actions on a pool of Linux machines you own. Start with one main machine; add workers when you need more room. This guide covers v1.1.
 
 ## Contents
 
@@ -105,10 +105,10 @@ Run this on the machine you intend to add, not on your laptop or the current mai
 1. Choose **View the script** if shown.
 2. Choose **Copy command**.
 3. On the machine, sign in as your normal user and use a directory only you can write.
-4. Check the command's shape before pasting. For a new pool, Hosted offers v1.0.1. Use the exact version on the page and its actual key; `<KEY>` is a placeholder:
+4. Check the command's shape before pasting. For a new pool, Hosted offers v1.1.2. Use the exact version on the page and its actual key; `<KEY>` is a placeholder:
 
    ```sh
-   curl -fsSL https://get.muster.swenor.app/v1.0.1 | sh -s -- <KEY>
+   curl -fsSL https://get.muster.swenor.app/v1.1.2 | sh -s -- <KEY>
    ```
 
 5. Run the exact command once. The version has three decimal components and the official URL has no query or fragment. The value after `--` is 32 characters of `A–Z` or `2–7`. The site's copied command uses `curl -L`; to require a direct 200 without redirects, [use the saved-file procedure](#download-and-inspect-the-installer) instead.
@@ -250,7 +250,7 @@ A deleted, transferred, renamed or unselected repository may say **Not available
 
 If two repositories are gone at once, remove their entries together by hand. Follow the main machine's message for other cases it won't remove from the website, such as the last personal repository in a pool that also has organizations. Edit the pool file on the main machine: remove the named entries from `scope.repositories` and their matching settings, then run `sudo muster install` with the serving executable. If you use another file, run `sudo muster install --address YOUR_CONTROL_ADDRESS --config /absolute/path/to/pool.yaml`, keeping the original network, site and isolated Docker options. Follow any refusal to remove other references before applying; don't delete the App or its local records to force it. If GitHub is temporarily unavailable, wait. If the App itself is gone, see [personal App recovery](#restore-a-personal-github-app-after-reinstall) or [uninstall](#uninstall-the-pool).
 
-**If the pool has a GPU size:** you can't remove a personal repository while the App no longer has access to it. Give the App access again: select the repository in its GitHub App settings, rename it back, or restore it on GitHub if it was deleted (most can be restored within 90 days). Then return to **Repositories** and remove it from the pool. The pool keeps running meanwhile.
+**If the repository uses a GPU size and the App no longer has access:** restore App access on GitHub, then remove the repository from **Repositories**. If the repository is gone and the App no longer lists its name or ID, v1.1.1 can remove it by hand using the pool-file steps above. On v1.0.x, restore access before removing it.
 
 ## Choose job sizes
 
@@ -424,13 +424,15 @@ If SSH refuses forwarding, check the agreed login and forwarding policy with the
 Use Hosted for a current view, or check locally when contact is stale.
 
 1. Open **Your machines** and check the report time, version and Ready state.
-2. On the main run `sudo muster status --config /var/lib/muster-machine-add/pool.yaml` if the report is stale or a job is stuck.
+2. On a main machine set up on the website, run `sudo muster status` on v1.1.1 or later. On v1.0.x, use `sudo muster status --config /var/lib/muster-machine-add/pool.yaml`. If you installed by hand, pass your own file with `--config`.
 3. If you want optional live reads of selected private repository and workflow names, job details, timing and machine history, run `sudo muster link --enable-reads` on the main.
 4. Read the notice and type `yes` only if you want to grant those reads.
 
 **You should see:** ordinary check-ins with or without optional access; after consent, the selected live views. Losing site contact alone does not stop jobs.
 
 **If not:** before assignment check GitHub's queue and App scope; after assignment check the exact size, storage, machine, location and available capacity. Ask the person who invited you to Muster, or [open an issue in this repository](https://github.com/swenor-consulting/muster-releases/issues/new) with versions, affected machine and redacted status. Never post keys, access files or links from setup.
+
+If **Problems** says GitHub refuses the pool's App, check the named organization or account. Choose **Connect GitHub again** if GitHub no longer accepts the App. If the installation is suspended, lift the suspension on GitHub. If permissions are missing, accept the required permissions on GitHub. New jobs for that account wait until access works again.
 
 ## Pause, resume or take out a machine
 
@@ -485,20 +487,34 @@ Use Kubernetes' [non-graceful shutdown procedure](https://kubernetes.io/docs/con
 
 ## Upgrade a joined pool
 
-On your v1.0.0 pool, open **See upgrade commands** when Hosted offers it for v1.0.1. If all you see is a release notice, keep using the serving version. The installer for a new machine does not upgrade an existing pool.
+### From v1.1.2: when a website upgrade is offered
 
-Use these instructions only for an existing Hosted pool with no artifact store and no retained worker or main-machine cache reservations. All machines must start on v1.0.0, and Hosted needs a current report that lists each machine. Keep the same machines, pool settings, k3s and Cilium versions. A worker enrolled for privileged Docker blocks the upgrade even if withdrawn; never send it upgrade credentials. For isolated Docker with Kata, all enrolled Kata machines must be Ready with available slots and must keep their verified runtime, helper and disk reservations. If your pool does not meet these requirements, stop rather than substituting a pool administrator credential, removing storage, or reinstalling over the pool.
+v1.1.2 prepares eligible pools for a later supported website upgrade. These steps apply only once **Machines** offers a newer version.
+
+1. Open **Machines** for your pool and choose **Upgrade**.
+2. Check the version and machine order, then choose **Start upgrade**.
+3. Muster verifies the release on each machine and updates the main machine, then the workers one at a time. Running GitHub jobs keep going. Allow about a minute per machine when all goes well; new jobs may wait while a machine switches.
+4. The page shows the current step, the machine and the versions it has verified. You can close it at any time and come back. When it shows **Done**, check the versions and run a fresh GitHub job.
+
+If the upgrade stops at a machine and the page offers **Upgrade** again, fix the reason shown and confirm again. Machines already verified at the new version are skipped. If the page says **Interrupted**, follow [upgrade recovery](#recover-an-interrupted-upgrade) instead.
+
+The website can upgrade eligible pools with one machine or several, including isolated Docker and existing cache reservations. It does not change those reservations or install a different isolated Docker helper. It cannot skip an intermediate version the page says is required. A joined privileged Docker worker blocks the upgrade, even if withdrawn; never give it pool credentials. For a pool installed by hand without website setup, use `sudo muster upgrade vX.Y.Z` on the main machine for a supported target. Linking its reports to the website does not enable website upgrades.
+
+#### A worker is not set up for upgrades from the site
+
+If the page names a worker that is not set up for upgrades from the site, run `sudo muster add` without a key on a worker added through the site; for a worker joined by hand, use its `join` command instead. After the worker checks in, choose **Upgrade** again when offered. If an upgrade is already in progress, follow the page's instructions for the target instead.
+
+### From v1.0.x to v1.1.2: upgrade by hand
+
+Use an existing website pool with a current report that lists every machine. Start with all machines on the same supported v1.0.x version. Keep membership, pool settings, k3s and Cilium unchanged. Enrolled isolated Docker machines must be Ready with a free slot and keep their runtime, helper and disk reservations. If you added a runner cache by hand or still have a privileged Docker worker joined, don't use the copied commands.
 
 1. Back up the serving executable, active pool file, address and worker settings. Stop development runs.
-2. Before the first target `install` on the main, fetch and verify v1.0.1 on **every** machine with its serving `muster release fetch v1.0.1 --output FILE`. Use the versioned path shown by Hosted for `FILE`; do not replace the serving executable.
-3. Run the target `install` block on the main with the existing install inputs.
-4. Run each worker's access and `join` blocks in order on the named machines. Keep temporary access files private and follow the consumption and cleanup instructions.
-5. Run the final `install` block on the main.
-6. On the main run `sudo /var/lib/muster-machine-add/muster-v1.0.1 status --config /var/lib/muster-machine-add/pool.yaml`, then run a fresh GitHub workflow.
+2. Open **See upgrade commands** when **Machines** offers v1.1.2. If the page does not offer that version, these steps do not apply. The new-machine installer does not upgrade a pool.
+3. Run the fetch block on **every** machine. Wait for `Verified v1.1.2` on each one. Keep the old binaries.
+4. Run the target `install` block on the main. Run the access and `join` blocks for each worker, one at a time, on the machines named on the page.
+5. Run the final `install` block on the main. When the main and all workers report v1.1.2 and are Ready, run `sudo /var/lib/muster-machine-add/muster-v1.1.2 status` on the main and run a fresh GitHub job. Use that verified target path if the final step warns it could not update the usual `muster` executable. The upgraded machines are set up for future website upgrades, subject to the limits above.
 
-**You should see:** the target version on Ready machines and a successful new job. Existing GitHub jobs can keep running under the supported procedure; new assignments can briefly wait.
-
-**If not:** for a stopped step, follow [upgrade recovery](#recover-an-interrupted-upgrade). Don't change membership, storage, Kata or worker settings during an upgrade, substitute admin credentials, or reinstall over a running pool.
+Use fresh temporary access for each worker. Keep the file private and delete the main's original after each `join`. If a step stops, delete any remaining copies and withdraw unused access on the main with the target executable: `sudo /var/lib/muster-machine-add/muster-v1.1.2 upgrade-access --worker WORKER_NODE --withdraw`. Use the worker's exact node name. Follow [upgrade recovery](#recover-an-interrupted-upgrade) before rerunning any step.
 
 ## Uninstall the pool
 
@@ -511,7 +527,9 @@ Use this to retire the pool without deleting the data you keep outside it.
 5. Check GitHub for remaining registrations.
 6. After successful cleanup, remove the machine in Hosted.
 
-If you intend to permanently delete managed isolated Docker storage, save the serving executable outside the uninstall paths before either uninstall mode (for a site-installed binary, `sudo cp /var/lib/muster-machine-add/muster /root/muster-purge`). After uninstall succeeds, run its printed `sudo muster purge-kata-storage …` command with `/root/muster-purge` in place of `muster` and all arguments unchanged, then delete the saved executable.
+If you intend to permanently delete managed isolated Docker storage, v1.1.1 keeps the purge program after uninstall. Run the exact purge command printed after successful teardown. If teardown says it could not keep the program, follow its fetch instructions.
+
+**On v1.0.x only:** save the serving executable outside the uninstall paths first (for a site-installed binary, `sudo cp /var/lib/muster-machine-add/muster /root/muster-purge`). After uninstall succeeds, use `/root/muster-purge` in the printed purge command without changing any arguments. Delete the saved executable after purge succeeds.
 
 **You should see:** local components and runner registrations removed; your GitHub App, bucket, original pool file and operator firewall rules remain.
 
@@ -537,17 +555,16 @@ Use the offline path only when the original App or grant cannot be restored and 
 
 ## Recover an interrupted upgrade
 
-Use this when an upgrade step stops. A recorded phase is not proof that its previous process exited.
+Use this when the page says **Interrupted** or a by-hand step stops. Do not start another upgrade just to clear it.
 
 1. Keep both versions of the executable, the active pool file, worker settings and recorded phase.
-2. On the main run `sudo muster status --config /var/lib/muster-machine-add/pool.yaml` with the serving executable.
-3. Check that the old upgrade command is no longer running.
-4. Compare the reported phase, named machine and prior/target versions with the upgrade page.
-5. Use **Continue** or **Review the final upgrade step** only when the page offers it for that exact state.
+2. On the main, check [local status](#watch-the-pool-and-solve-common-problems) with the serving executable. Make sure the old upgrade process is no longer running. A recorded step does not prove it has exited.
+3. Compare the step, machine and versions with the page. Follow the local recovery instructions for that exact state. For a by-hand upgrade, use **Continue** or **Review the final upgrade step** only if the page offers it for that state.
+4. After by-hand recovery, if you use your own pool file and every machine is serving the target, run `install` once more on the main with the same verified target executable, pool file and install options. This lets Muster report the finished upgrade. Wait for the next current report.
 
-**You should see:** the named step resumes or finalizes, then the expected target reports Ready.
+**You should see:** the expected version on Ready machines. Once the main reports completion, the website can show **Done**.
 
-**If not:** if state is missing, a hold is reported, the prior command might still be running, or the API is offline, stop. [Get help with redacted status](#watch-the-pool-and-solve-common-problems). Don't clear the phase, run the older `install` or `join`, reuse a temporary credential, or change membership to bypass a refusal.
+**If not:** stop and [get help with redacted status](#watch-the-pool-and-solve-common-problems) if status only links back here, the old process may still be running, the API is offline or the instructions do not match. Don't clear the recorded step, run an older `install` or `join`, reuse a temporary credential or change membership to bypass a refusal.
 
 ## Restore a personal GitHub App after reinstall
 
@@ -569,14 +586,20 @@ Use this if you are restoring an original personal App or reconnecting an empty 
 - Use Linux amd64 and machines you control. Keep a pool for your own projects; use a different pool for another owner. Hosted Add does not attach a pool installed by hand. Don't route fork jobs to organization-level Muster runners (including indirect `pull_request_target` and `workflow_run` triggers). Personal public repositories use the explicit opt-in and approval above.
 - Development runs are native commands, not GitHub jobs: no Docker, local environment, workflow setup, persistent workspace or result-file downloads. One run at a time; upload and output total 256 MiB. GitHub jobs get room first. Revoking a bundle prevents new requests; it doesn't stop an existing run. SSH mode does not answer prompts or forward your agent.
 - Files between jobs is not a shared build cache and v1.0 uses R2, not general S3. Ordinary GitHub artifact actions and GitHub caches still work. Deploy is a dedicated protected-repository route, not a general production runner.
-- Hosted upgrade commands are limited to the exact version pair and eligible pool described above. There is no general in-place upgrade from v0.x, one-click upgrade, or automatic Kata rotation on release. A signed release or visible machine is not a compatibility guarantee.
+- Eligible website pools on v1.1.2 can use a later supported website upgrade when **Machines** offers it. Upgrade from v1.0.x to v1.1.2 by hand when offered. Hosted does not offer v1.1.0 or v1.1.1 as upgrade targets. There is no general in-place upgrade from v0.x or automatic isolated Docker helper rotation on release. A signed release or visible machine is not a compatibility guarantee.
 
 ## Verify a download by hand
 
 Choose the installer only for adding a machine; choose the verified program for an existing Linux amd64 development machine.
 
+For an existing pool, Hosted can still use the matching installer for a pool on the v1.1.0 or v1.1.1 preview. Neither preview is offered for new pools.
+
 ### Supported Hosted installers
 
+- [v1.1.3](https://get.muster.swenor.app/v1.1.3)
+- [v1.1.2](https://get.muster.swenor.app/v1.1.2)
+- [v1.1.1](https://get.muster.swenor.app/v1.1.1)
+- [v1.1.0](https://get.muster.swenor.app/v1.1.0)
 - [v1.0.1](https://get.muster.swenor.app/v1.0.1)
 - [v1.0.0](https://get.muster.swenor.app/v1.0.0)
 - [v0.9.0](https://get.muster.swenor.app/v0.9.0)
@@ -623,7 +646,7 @@ Use `curl`, OpenSSH `ssh-keygen` and coreutils to verify the exact published tag
    ```sh
    (
      set -eu
-     release=v1.0.1
+     release=v1.1.2
      base="https://github.com/swenor-consulting/muster-releases/releases/download/$release"
      work=$(mktemp -d ./.muster-release.XXXXXXXX)
      trap 'rm -rf -- "$work"' EXIT
