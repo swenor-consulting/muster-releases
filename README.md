@@ -516,7 +516,7 @@ Use an existing website pool with a current report that lists every machine. Sta
 
 Use fresh temporary access for each worker. Keep the file private and delete the main's original after each `join`. If a step stops, delete any remaining copies and withdraw unused access on the main with the target executable: `sudo /var/lib/muster-machine-add/muster-v1.1.4 upgrade-access --worker WORKER_NODE --withdraw`. Use the worker's exact node name. Follow [upgrade recovery](#recover-an-interrupted-upgrade) before rerunning any step.
 
-If a machine loses power during a [supported manual isolated Docker upgrade](https://github.com/swenor-consulting/muster-releases/releases/tag/v1.1.4), bring it back online, check `muster status`, and rerun the same command when the status tells you to retry.
+If a machine loses power during a supported manual isolated Docker upgrade, bring it back online and rerun the same `install` or `join --kubeconfig` command with its original options.
 
 ## Uninstall the pool
 
