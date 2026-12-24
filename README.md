@@ -105,10 +105,10 @@ Run this on the machine you intend to add, not on your laptop or the current mai
 1. Choose **View the script** if shown.
 2. Choose **Copy command**.
 3. On the machine, sign in as your normal user and use a directory only you can write.
-4. Check the command's shape before pasting. For a new pool, Hosted offers v1.1.0. Use the exact version on the page and its actual key; `<KEY>` is a placeholder:
+4. Check the command's shape before pasting. For a new pool, Hosted offers v1.1.1. Use the exact version on the page and its actual key; `<KEY>` is a placeholder:
 
    ```sh
-   curl -fsSL https://get.muster.swenor.app/v1.1.0 | sh -s -- <KEY>
+   curl -fsSL https://get.muster.swenor.app/v1.1.1 | sh -s -- <KEY>
    ```
 
 5. Run the exact command once. The version has three decimal components and the official URL has no query or fragment. The value after `--` is 32 characters of `A–Z` or `2–7`. The site's copied command uses `curl -L`; to require a direct 200 without redirects, [use the saved-file procedure](#download-and-inspect-the-installer) instead.
@@ -250,7 +250,7 @@ A deleted, transferred, renamed or unselected repository may say **Not available
 
 If two repositories are gone at once, remove their entries together by hand. Follow the main machine's message for other cases it won't remove from the website, such as the last personal repository in a pool that also has organizations. Edit the pool file on the main machine: remove the named entries from `scope.repositories` and their matching settings, then run `sudo muster install` with the serving executable. If you use another file, run `sudo muster install --address YOUR_CONTROL_ADDRESS --config /absolute/path/to/pool.yaml`, keeping the original network, site and isolated Docker options. Follow any refusal to remove other references before applying; don't delete the App or its local records to force it. If GitHub is temporarily unavailable, wait. If the App itself is gone, see [personal App recovery](#restore-a-personal-github-app-after-reinstall) or [uninstall](#uninstall-the-pool).
 
-**If the repository uses a GPU size and the App no longer has access:** restore App access on GitHub, then remove the repository from **Repositories**. If the repository is gone and the App no longer lists its name or ID, v1.1.0 can remove it by hand using the pool-file steps above. On v1.0.x, restore access before removing it.
+**If the repository uses a GPU size and the App no longer has access:** restore App access on GitHub, then remove the repository from **Repositories**. If the repository is gone and the App no longer lists its name or ID, v1.1.1 can remove it by hand using the pool-file steps above. On v1.0.x, restore access before removing it.
 
 ## Choose job sizes
 
@@ -424,7 +424,7 @@ If SSH refuses forwarding, check the agreed login and forwarding policy with the
 Use Hosted for a current view, or check locally when contact is stale.
 
 1. Open **Your machines** and check the report time, version and Ready state.
-2. On a main machine set up on the website, run `sudo muster status` on v1.1.0 or later. On v1.0.x, use `sudo muster status --config /var/lib/muster-machine-add/pool.yaml`. If you installed by hand, pass your own file with `--config`.
+2. On a main machine set up on the website, run `sudo muster status` on v1.1.1 or later. On v1.0.x, use `sudo muster status --config /var/lib/muster-machine-add/pool.yaml`. If you installed by hand, pass your own file with `--config`.
 3. If you want optional live reads of selected private repository and workflow names, job details, timing and machine history, run `sudo muster link --enable-reads` on the main.
 4. Read the notice and type `yes` only if you want to grant those reads.
 
@@ -487,7 +487,7 @@ Use Kubernetes' [non-graceful shutdown procedure](https://kubernetes.io/docs/con
 
 ## Upgrade a joined pool
 
-### From v1.1.0 onward: upgrade from the website
+### From v1.1.1 onward: upgrade from the website
 
 1. Open **Machines** for your pool. When a newer version is offered, choose **Upgrade**.
 2. Check the version and machine order, then choose **Start upgrade**.
@@ -500,32 +500,19 @@ The website can upgrade eligible pools with one machine or several, including is
 
 #### A worker is not set up for upgrades from the site
 
-If the page names a worker and asks you to run `join` again with its current version, use this repair before the upgrade starts. If an upgrade is already in progress, follow the page's instructions for the target instead.
+If the page names a worker that is not set up for upgrades from the site, run `sudo muster add` without a key on that worker. After the worker checks in, choose **Upgrade** again when offered. If an upgrade is already in progress, follow the page's instructions for the target instead.
 
-1. On the main machine, make a root-only copy of its access file. Use an unused path:
-   ```sh
-   sudo install -m 0600 -o root -g root /etc/rancher/k3s/k3s.yaml /root/worker-upgrade.kubeconfig
-   ```
-   If the copy points to localhost, set its `server` to the main machine's existing private API address that the worker can reach. Keep the original CA and verify that the address matches the main machine's TLS certificate. If you cannot verify it, stop and get help.
-
-   Transfer the file privately to the same root-only path on the named worker. Use trusted SSH logins, verify the host keys and do not forward your SSH agent. This file gives administrator access to the pool. Never print it, send it through the website or copy it to a privileged Docker worker.
-2. On the worker, use its **verified serving executable**. Substitute its actual path for `/path/to/serving/muster`:
-   ```sh
-   sudo /path/to/serving/muster join --kubeconfig /root/worker-upgrade.kubeconfig --consume-kubeconfig
-   ```
-   Remove the main-machine copy and any transfer copies. If `join` stopped before reading the file, remove the worker copy too. After the worker checks in, choose **Upgrade** again when offered.
-
-### From v1.0.x to v1.1.0: upgrade by hand
+### From v1.0.x to v1.1.1: upgrade by hand
 
 Use an existing website pool with a current report that lists every machine. Start with all machines on the same supported v1.0.x version. Keep membership, pool settings, k3s and Cilium unchanged. Enrolled isolated Docker machines must be Ready with a free slot and keep their runtime, helper and disk reservations. If you added a runner cache by hand or still have a privileged Docker worker joined, don't use the copied commands.
 
 1. Back up the serving executable, active pool file, address and worker settings. Stop development runs.
 2. Open **See upgrade commands**. If the page only shows a release notice, keep using the serving version. The new-machine installer does not upgrade a pool.
-3. Run the fetch block on **every** machine. Wait for `Verified v1.1.0` on each one. Keep the old binaries.
+3. Run the fetch block on **every** machine. Wait for `Verified v1.1.1` on each one. Keep the old binaries.
 4. Run the target `install` block on the main. Run the access and `join` blocks for each worker, one at a time, on the machines named on the page.
-5. Run the final `install` block on the main. When the main and all workers report v1.1.0 and are Ready, run `sudo /var/lib/muster-machine-add/muster-v1.1.0 status` on the main and run a fresh GitHub job. Use that verified target path if the final step warns it could not update the usual `muster` executable. The upgraded machines are set up for future website upgrades, subject to the limits above.
+5. Run the final `install` block on the main. When the main and all workers report v1.1.1 and are Ready, run `sudo /var/lib/muster-machine-add/muster-v1.1.1 status` on the main and run a fresh GitHub job. Use that verified target path if the final step warns it could not update the usual `muster` executable. The upgraded machines are set up for future website upgrades, subject to the limits above.
 
-Use fresh temporary access for each worker. Keep the file private and delete the main's original after each `join`. If a step stops, delete any remaining copies and withdraw unused access on the main with the target executable: `sudo /var/lib/muster-machine-add/muster-v1.1.0 upgrade-access --worker WORKER_NODE --withdraw`. Use the worker's exact node name. Follow [upgrade recovery](#recover-an-interrupted-upgrade) before rerunning any step.
+Use fresh temporary access for each worker. Keep the file private and delete the main's original after each `join`. If a step stops, delete any remaining copies and withdraw unused access on the main with the target executable: `sudo /var/lib/muster-machine-add/muster-v1.1.1 upgrade-access --worker WORKER_NODE --withdraw`. Use the worker's exact node name. Follow [upgrade recovery](#recover-an-interrupted-upgrade) before rerunning any step.
 
 ## Uninstall the pool
 
@@ -538,7 +525,7 @@ Use this to retire the pool without deleting the data you keep outside it.
 5. Check GitHub for remaining registrations.
 6. After successful cleanup, remove the machine in Hosted.
 
-If you intend to permanently delete managed isolated Docker storage, v1.1.0 keeps the purge program after uninstall. Run the exact purge command printed after successful teardown. If teardown says it could not keep the program, follow its fetch instructions.
+If you intend to permanently delete managed isolated Docker storage, v1.1.1 keeps the purge program after uninstall. Run the exact purge command printed after successful teardown. If teardown says it could not keep the program, follow its fetch instructions.
 
 **On v1.0.x only:** save the serving executable outside the uninstall paths first (for a site-installed binary, `sudo cp /var/lib/muster-machine-add/muster /root/muster-purge`). After uninstall succeeds, use `/root/muster-purge` in the printed purge command without changing any arguments. Delete the saved executable after purge succeeds.
 
@@ -597,7 +584,7 @@ Use this if you are restoring an original personal App or reconnecting an empty 
 - Use Linux amd64 and machines you control. Keep a pool for your own projects; use a different pool for another owner. Hosted Add does not attach a pool installed by hand. Don't route fork jobs to organization-level Muster runners (including indirect `pull_request_target` and `workflow_run` triggers). Personal public repositories use the explicit opt-in and approval above.
 - Development runs are native commands, not GitHub jobs: no Docker, local environment, workflow setup, persistent workspace or result-file downloads. One run at a time; upload and output total 256 MiB. GitHub jobs get room first. Revoking a bundle prevents new requests; it doesn't stop an existing run. SSH mode does not answer prompts or forward your agent.
 - Files between jobs is not a shared build cache and v1.0 uses R2, not general S3. Ordinary GitHub artifact actions and GitHub caches still work. Deploy is a dedicated protected-repository route, not a general production runner.
-- Website upgrades start from v1.1.0 on eligible pools set up on the website. Upgrade from v1.0.x to v1.1.0 by hand when offered. There is no general in-place upgrade from v0.x or automatic isolated Docker helper rotation on release. A signed release or visible machine is not a compatibility guarantee.
+- Website upgrades start from v1.1.1 on eligible pools set up on the website. Upgrade from v1.0.x to v1.1.1 by hand when offered. There is no general in-place upgrade from v0.x or automatic isolated Docker helper rotation on release. A signed release or visible machine is not a compatibility guarantee.
 
 ## Verify a download by hand
 
@@ -605,7 +592,7 @@ Choose the installer only for adding a machine; choose the verified program for 
 
 ### Supported Hosted installers
 
-- [v1.1.0](https://get.muster.swenor.app/v1.1.0)
+- [v1.1.1](https://get.muster.swenor.app/v1.1.1)
 - [v1.0.1](https://get.muster.swenor.app/v1.0.1)
 - [v1.0.0](https://get.muster.swenor.app/v1.0.0)
 - [v0.9.0](https://get.muster.swenor.app/v0.9.0)
@@ -652,7 +639,7 @@ Use `curl`, OpenSSH `ssh-keygen` and coreutils to verify the exact published tag
    ```sh
    (
      set -eu
-     release=v1.1.0
+     release=v1.1.1
      base="https://github.com/swenor-consulting/muster-releases/releases/download/$release"
      work=$(mktemp -d ./.muster-release.XXXXXXXX)
      trap 'rm -rf -- "$work"' EXIT
