@@ -441,6 +441,11 @@ on the client. A submitted job continues after the client disconnects.
 GitHub Actions jobs take priority and can interrupt API jobs. Interrupted
 jobs are not retried automatically. API jobs run without Docker or GPU for now.
 
+First bring the pool to v1.2.0 and complete `sudo muster install` with your
+existing options. Use an installed private network and a connected GitHub
+scope. Install using a root-owned pool file under a protected directory
+such as `/etc/muster`; don't leave its GitHub App key in a user's home.
+
 1. If your pool isn't linked, open **Connect an existing installation** on
    the Hosted home page and select **Get a connection code**. On the main
    machine, run `sudo muster link`, enter the code at the hidden prompt,
@@ -475,8 +480,10 @@ job=$(jobs_curl -H "Idempotency-Key: $REQUEST_ID" \
 ```
 
 For the next log chunk, use `Muster-Log-Next-Offset` until
-`Muster-Log-Complete` is `true`. If the job has ended and the offset no
-longer advances, stop reading and treat the output as incomplete.
+`Muster-Log-Complete` is `true`. Check `Muster-Log-Truncated` and
+`Muster-Log-Expired` separately: reaching the end does not mean you got the
+whole log. If the job has ended and the offset no longer advances, stop
+reading and treat the output as incomplete.
 Cancel with `POST` to `"$jobs/$job/cancel"`.
 If you did not get confirmation, retry only the identical submission
 with the same `Idempotency-Key`. Do not submit a second job to check on the first.
@@ -503,11 +510,12 @@ private repositories are not supported.
 ### Stop accepting API jobs
 
 Revoke a single key on **Pool API keys**, or run `sudo muster jobs off` on
-the main machine to stop API jobs even when Hosted is unreachable. A
-successful `jobs off` stops active API jobs and can interrupt `muster run`
-commands. If it reports an error, do not assume active API jobs stopped
-or the setting was saved. Fix the problem and rerun `jobs off` before
-another install.
+the main machine to stop accepting new API jobs even when Hosted is
+unreachable. This attempts to stop active API jobs and can interrupt
+`muster run` commands. If a worker is unreachable, a command on it can
+continue until its timeout; check the worker before assuming it stopped.
+If `jobs off` reports an error, fix the problem and rerun it before
+another install so Jobs doesn't come back on.
 Unexpired keys that were not revoked work again when you re-enable Jobs on
 the same link. To turn off only private source for new jobs, run
 `sudo muster jobs on` without `--private`.
