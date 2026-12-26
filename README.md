@@ -502,8 +502,8 @@ job=$(jobs_curl -H "Idempotency-Key: $REQUEST_ID" \
 For the next log chunk, use `Muster-Log-Next-Offset` until
 `Muster-Log-Complete` is `true`. Check `Muster-Log-Truncated` and
 `Muster-Log-Expired` separately: reaching the end does not mean you got the
-whole log. If the job has ended and the offset no longer advances, stop
-reading and treat the output as incomplete.
+whole log. If the job has ended, `Muster-Log-Complete` is `false` and the
+offset no longer advances, stop reading and treat the output as incomplete.
 Cancel with `POST` to `"$jobs/$job/cancel"`.
 If you did not get confirmation, retry only the identical submission
 with the same `Idempotency-Key`. Do not submit a second job to check on the first.
@@ -730,16 +730,19 @@ Ready. Check local status and the `muster-upgrade` Lease in the `muster`
 namespace. The old process must have exited, and its lease must have expired.
 Keep the recorded step and both executables.
 
-For a pool **with isolated Docker**, rerun `install` on the main with the
+If status reports an interrupted step **on the main machine** and that machine
+**has isolated Docker**, rerun `install` on it with the
 [verified target executable](#verify-a-download-by-hand), the same `--address`,
-`--config`, and original network and isolated Docker options. After the
-interrupted step clears, run the original `upgrade` command again if other
-machines still run the old version.
+`--config`, and original network and isolated Docker options. Then follow what
+it prints: if it asks you to rerun `install`, repeat exactly that command; if
+other machines still run the old version, run the original `upgrade` command
+again.
 
-For a pool **without isolated Docker**, even the verified target `install`
-refuses while the interrupted step is recorded. Leave the pool as it is.
-Do not clear the recorded step.
+If the main machine has **no isolated Docker**, even the verified target
+`install` refuses while the interrupted step is recorded. Leave the pool as
+it is. Do not clear the recorded step.
 [Get help with redacted status](#watch-the-pool-and-solve-common-problems).
+For an interrupted step on another machine, get help as well.
 
 **You should see:** the expected version on Ready machines. Once the main reports completion, the website can show **Done**.
 
