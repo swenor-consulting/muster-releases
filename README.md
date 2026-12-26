@@ -631,8 +631,9 @@ Keep any cache disk reservations unchanged during the upgrade.
 
 Once the upgrade finishes, put the [verified v1.2.1 executable](#verify-a-download-by-hand)
 at your usual `muster` path if you installed by hand, then run `sudo muster install`
-once. Keep the prior executable for recovery. Check `sudo muster status` and run a
-fresh GitHub job before [enabling API jobs](#run-jobs-from-an-agent).
+once. Keep the prior executable for recovery. Check `sudo muster status` (use
+`--config FILE` for your own pool file) and run a fresh GitHub job before
+[enabling API jobs](#run-jobs-from-an-agent).
 
 ### From v1.1.4 to v1.1.5
 
