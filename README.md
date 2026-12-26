@@ -277,7 +277,7 @@ Running jobs are not touched. An agent with an operate key can do the same with 
 
 **You should see:** the new value on the size once it is applied.
 
-**If not:** the disk of an isolated Docker size cannot be changed; add a new size instead. If the page says no eligible machine has enough disk space, choose a smaller disk. The limit cannot be changed on the website while a personal GitHub account is connected. On a pool installed by hand, edit the pool file as shown below.
+**If not:** the disk of an isolated Docker size cannot be changed; add a new size instead. If the page says no eligible machine has enough disk space, choose a smaller disk. The limit cannot be changed on the website while a personal GitHub account is connected. A size without these choices was not set up on the website, or the pool was installed by hand: edit the pool file as shown below.
 
 ### Limit simultaneous jobs of a size
 
@@ -542,8 +542,10 @@ to check its status; don't assume that the job finished or ran again.
 
 ### Change a size that API jobs use
 
-From v1.3.1, a change to a size on the website also applies to new and waiting
-API jobs. Running API jobs keep the size they started with. If you changed the
+From v1.3.1, a change to the resources of a size on the website, such as its
+disk, also reaches new and waiting API jobs shortly after the pool has applied
+it. Running API jobs keep the size they started with. The GitHub job limit does
+not count API jobs. If you changed the
 pool file by hand, run `sudo muster install`. If the pool also allows
 [`muster run`](#run-a-command-on-the-pool), website changes reach API jobs only
 after `sudo muster install`; run it when no `muster run` command is active.
@@ -764,10 +766,11 @@ sudo muster upgrade v1.3.1
 
 It waits for the machines to come back, checks its own records and continues.
 If the command came from an older version, run it with the
-[verified v1.3.1 program](#verify-a-download-by-hand) instead:
+[verified v1.3.1 program](#verify-a-download-by-hand) instead, in the directory
+where you verified it:
 
 ```sh
-sudo ./muster-v1.3.1 upgrade v1.3.1
+sudo ./muster upgrade v1.3.1
 ```
 
 No other options are needed. If Muster cannot prove that continuing is safe, it
