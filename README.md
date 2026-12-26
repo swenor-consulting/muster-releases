@@ -441,7 +441,10 @@ on the client. A submitted job continues after the client disconnects.
 GitHub Actions jobs take priority and can interrupt API jobs. Interrupted
 jobs are not retried automatically. API jobs run without Docker or GPU for now.
 
-1. [Link your pool to Hosted](#watch-the-pool-and-solve-common-problems) if it isn't already linked.
+1. If your pool isn't linked, open **Connect an existing installation** on
+   the Hosted home page and select **Get a connection code**. On the main
+   machine, run `sudo muster link`, enter the code at the hidden prompt,
+   and confirm only if it displays your GitHub login. Keep the code private.
 2. On the main machine, run `sudo muster jobs on` and confirm with `yes`.
    All ordinary native sizes are available on first enablement. Repeat
    `--size NAME` to limit them. `sudo muster jobs status` shows what is
@@ -472,7 +475,9 @@ job=$(jobs_curl -H "Idempotency-Key: $REQUEST_ID" \
 ```
 
 For the next log chunk, use `Muster-Log-Next-Offset` until
-`Muster-Log-Complete` is `true`. Cancel with `POST` to `"$jobs/$job/cancel"`.
+`Muster-Log-Complete` is `true`. If the job has ended and the offset no
+longer advances, stop reading and treat the output as incomplete.
+Cancel with `POST` to `"$jobs/$job/cancel"`.
 If you did not get confirmation, retry only the identical submission
 with the same `Idempotency-Key`. Do not submit a second job to check on the first.
 
@@ -498,9 +503,11 @@ private repositories are not supported.
 ### Stop accepting API jobs
 
 Revoke a single key on **Pool API keys**, or run `sudo muster jobs off` on
-the main machine to stop API jobs even when Hosted is unreachable. This
-stops active API jobs and can interrupt `muster run` commands. If saving
-fails, fix the reported problem and rerun `jobs off` before another install.
+the main machine to stop API jobs even when Hosted is unreachable. A
+successful `jobs off` stops active API jobs and can interrupt `muster run`
+commands. If it reports an error, do not assume active API jobs stopped
+or the setting was saved. Fix the problem and rerun `jobs off` before
+another install.
 Unexpired keys that were not revoked work again when you re-enable Jobs on
 the same link. To turn off only private source for new jobs, run
 `sudo muster jobs on` without `--private`.
