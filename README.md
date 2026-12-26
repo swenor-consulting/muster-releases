@@ -1,12 +1,12 @@
 # Muster releases
 
-Muster runs GitHub Actions on a pool of Linux machines you own. Start with one main machine; add workers when you need more room. This guide covers v1.1.
+Muster runs GitHub Actions on a pool of Linux machines you own. Start with one main machine; add workers when you need more room. This guide covers v1.1 setup and v1.2.0 API jobs.
 
 ## Contents
 
 - [Start a pool](#add-a-machine-from-hosted-muster) · [Run your first job](#run-your-first-job) · [Connect GitHub](#connect-github)
 - [Job sizes](#choose-job-sizes) · [More machines](#add-more-machines) · [Storage](#set-up-storage-and-pass-a-file-between-jobs) · [Deploy](#deploy-runners)
-- [`muster run`](#run-a-command-on-the-pool) · [Watch and troubleshoot](#watch-the-pool-and-solve-common-problems) · [Pause or remove a machine](#pause-resume-or-take-out-a-machine)
+- [Run jobs from an agent](#run-jobs-from-an-agent) · [`muster run`](#run-a-command-on-the-pool) · [Watch and troubleshoot](#watch-the-pool-and-solve-common-problems) · [Pause or remove a machine](#pause-resume-or-take-out-a-machine)
 - [Upgrade](#upgrade-a-joined-pool) · [Uninstall](#uninstall-the-pool) · [Upgrade recovery](#recover-an-interrupted-upgrade) · [Personal App recovery](#restore-a-personal-github-app-after-reinstall)
 - [Limits](#limits) · [Verify downloads](#verify-a-download-by-hand) · [Terms of use](#terms-of-use)
 
@@ -433,6 +433,77 @@ Use Linux amd64. From a Git worktree, a run sends tracked files including uncomm
 ```
 
 If SSH refuses forwarding, check the agreed login and forwarding policy with the owner. If Muster rejects the credential after connection, ask for a new bundle. If there's no room, wait. If the connection broke and you don't know the result, repeat only if safe to run twice.
+
+## Run jobs from an agent
+
+Muster v1.2.0 can run jobs through Hosted without installing the Muster CLI
+on the client. A submitted job continues after the client disconnects.
+GitHub Actions jobs take priority and can interrupt API jobs. Interrupted
+jobs are not retried automatically. API jobs run without Docker or GPU for now.
+
+1. [Link your pool to Hosted](#watch-the-pool-and-solve-common-problems) if it isn't already linked.
+2. On the main machine, run `sudo muster jobs on` and confirm with `yes`.
+   All ordinary native sizes are available on first enablement. Repeat
+   `--size NAME` to limit them. `sudo muster jobs status` shows what is
+   enabled and whether the pool is connected to Hosted.
+3. In [Muster Hosted](https://muster.swenor.app/), open **Pool API keys**, select
+   the pool, and enable **Run jobs**. Pick sizes, concurrency, duration and
+   expiry. Save the key in your secret store when it appears; it is shown
+   once. Wait for the pool to confirm it before submitting a job.
+
+### Submit from a shell or an MCP client
+
+For a shell with `curl` and `jq`, set `POOL_ID` to the ID on **Pool API keys**,
+`SIZE` to an allowed size, `REQUEST_ID` to a new unique ID for this
+submission, and `MUSTER_POOL_API_KEY` from your secret store:
+
+```sh
+jobs="https://muster.swenor.app/api/v1/pools/$POOL_ID/jobs"
+jobs_curl() {
+  printf 'header = "Authorization: Bearer %s"\n' "$MUSTER_POOL_API_KEY" |
+    curl --config - --fail-with-body --silent --show-error "$@"
+}
+job=$(jobs_curl -H "Idempotency-Key: $REQUEST_ID" \
+  -H 'Content-Type: application/json' \
+  --data "$(jq -nc --arg size "$SIZE" '{size: $size, command: ["echo", "hello"]}')" \
+  "$jobs" | jq -er .id) &&
+  jobs_curl "$jobs/$job" &&
+  jobs_curl -i "$jobs/$job/logs?offset=0&wait_seconds=25"
+```
+
+For the next log chunk, use `Muster-Log-Next-Offset` until
+`Muster-Log-Complete` is `true`. Cancel with `POST` to `"$jobs/$job/cancel"`.
+If you did not get confirmation, retry only the identical submission
+with the same `Idempotency-Key`. Do not submit a second job to check on the first.
+
+For MCP, follow the agent setup on **Pool API keys** or connect to
+`https://muster.swenor.app/mcp` with the same bearer key. Use `list_pools`
+to find the pool, `run_job` with an `idempotency_key` to submit, `read_job`
+for status and output, `list_jobs` to find jobs, or `cancel_job`.
+
+### Run a job from a repository
+
+Supply `repo` as `owner/name` and either `ref` (a branch or tag) or
+`base_sha` (a full commit SHA). Jobs get the selected source without Git
+history, submodules or Git LFS files.
+
+Private source is opt-in for connected organizations. Approve **Repository
+Contents: Read** on the pool's GitHub App and its installation, then run
+`sudo muster jobs on --private` on the main machine. Name each private
+repository the key may use when you create the key. A key with a repository
+list can use only the named repositories; a key without a list can use
+public source only. A job can send any source it reads elsewhere. Personal
+private repositories are not supported.
+
+### Stop accepting API jobs
+
+Revoke a single key on **Pool API keys**, or run `sudo muster jobs off` on
+the main machine to stop API jobs even when Hosted is unreachable. This
+stops active API jobs and can interrupt `muster run` commands. If saving
+fails, fix the reported problem and rerun `jobs off` before another install.
+Unexpired keys that were not revoked work again when you re-enable Jobs on
+the same link. To turn off only private source for new jobs, run
+`sudo muster jobs on` without `--private`.
 
 ## Watch the pool and solve common problems
 
