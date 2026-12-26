@@ -1,6 +1,6 @@
 # Muster releases
 
-Muster runs GitHub Actions on a pool of Linux machines you own. Start with one main machine; add workers when you need more room. This guide covers pool setup and API jobs in v1.2.1.
+Muster runs GitHub Actions on a pool of Linux machines you own. Start with one main machine; add workers when you need more room. This guide covers pool setup and API jobs in v1.3.0.
 
 ## Contents
 
@@ -105,10 +105,10 @@ Run this on the machine you intend to add, not on your laptop or the current mai
 1. Choose **View the script** if shown.
 2. Choose **Copy command**.
 3. On the machine, sign in as your normal user and use a directory only you can write.
-4. Check the command's shape before pasting. For a new pool, Hosted offers v1.2.1. Use the exact version on the page and its actual key; `<KEY>` is a placeholder:
+4. Check the command's shape before pasting. For a new pool, Hosted offers v1.3.0. Use the exact version on the page and its actual key; `<KEY>` is a placeholder:
 
    ```sh
-   curl -fsSL https://get.muster.swenor.app/v1.2.1 | sh -s -- <KEY>
+   curl -fsSL https://get.muster.swenor.app/v1.3.0 | sh -s -- <KEY>
    ```
 
 5. Run the exact command once. The version has three decimal components and the official URL has no query or fragment. The value after `--` is 32 characters of `A–Z` or `2–7`. The site's copied command uses `curl -L`; to require a direct 200 without redirects, [use the saved-file procedure](#download-and-inspect-the-installer) instead.
@@ -265,9 +265,23 @@ Choose the label that matches the job's resources and isolation.
 
 **If not:** wait while **Applying**; check capacity, eligible machines and location. A clean site setup offers a starting native size when ready. If you want to permit Hosted changes after turning them off locally, run `sudo muster site-changes on` on the main. Don't loosen restrictions just to clear a pending status.
 
+### Change the disk or the job limit on the website
+
+On a pool added from Hosted Muster that runs v1.3.0:
+
+1. Open **Job sizes** and find the size.
+2. Choose **Change disk**, enter the new disk in GiB and choose **Save disk**. New jobs use it.
+3. Choose **Change GitHub job limit**, enter how many GitHub jobs of that size may run at once in each organization and choose **Save limit**. Leave it empty for no limit.
+
+Running jobs are not touched. An agent with an operate key can do the same with `change_sizes` through MCP.
+
+**You should see:** the new value on the size once it is applied.
+
+**If not:** the disk of an isolated Docker size cannot be changed; add a new size instead. If the page says no eligible machine has enough disk space, choose a smaller disk. The limit cannot be changed on the website while a personal GitHub account is connected. On a pool installed by hand, edit the pool file as shown below.
+
 ### Limit simultaneous jobs of a size
 
-On a hand-installed v1.1.5 pool, edit the existing size in `pool.yaml` on the main machine and add `atMost`. Keep its other settings. For example:
+On a hand-installed pool on v1.1.5 or later, edit the existing size in `pool.yaml` on the main machine and add `atMost`. Keep its other settings. For example:
 
 ```yaml
 sizes:
@@ -436,12 +450,12 @@ If SSH refuses forwarding, check the agreed login and forwarding policy with the
 
 ## Run jobs from an agent
 
-Muster v1.2.1 can run jobs through Hosted without installing the Muster CLI
+Muster v1.2.1 and later can run jobs through Hosted without installing the Muster CLI
 on the client. A submitted job continues after the client disconnects.
 GitHub Actions jobs take priority and can interrupt API jobs. Interrupted
 jobs are not retried automatically. API jobs run without Docker or GPU for now.
 
-First [upgrade the pool to v1.2.1](#upgrade-a-joined-pool). You need an
+First [upgrade the pool](#upgrade-a-joined-pool). You need an
 installed private network and a connected GitHub scope. Use a root-owned
 pool file and GitHub App key under a protected directory. If you installed
 by hand and those files are still in your home directory, move them before
@@ -526,6 +540,20 @@ If a machine restarts or loses a running job before recording its exit,
 the result is `unknown`: the exit code is not known. Use the same job ID
 to check its status; don't assume that the job finished or ran again.
 
+### Change a size that API jobs use
+
+From v1.3.0, a change to a size on the website also applies to new and waiting
+API jobs. Running API jobs keep the size they started with. If you changed the
+pool file by hand, run `sudo muster install`. If the pool also allows
+[`muster run`](#run-a-command-on-the-pool), website changes reach API jobs only
+after `sudo muster install`; run it when no `muster run` command is active.
+
+A new size is not open to API jobs by itself, and the website does not remove a
+size that API jobs may use. Set the sizes for API jobs on the main machine:
+name every size you want to keep, for example
+`sudo muster jobs on --size 2c-8g --size 4c-16g`. `sudo muster jobs status`
+shows the enabled sizes and any change that has not been applied yet.
+
 ### Run a job from a repository
 
 Supply `repo` as `owner/name` and either `ref` (a branch or tag) or
@@ -559,7 +587,7 @@ jobs that already started continue.
 Use Hosted for a current view, or check locally when contact is stale.
 
 1. Open **Your machines** and check the report time, version and Ready state.
-2. On a main machine set up on the website, run `sudo muster status` on v1.1.1 or later. On v1.0.x, use `sudo muster status --config /var/lib/muster-machine-add/pool.yaml`. If you installed by hand, pass your own file with `--config`.
+2. On a main machine set up on the website, run `sudo muster status` on v1.1.1 or later. On v1.0.x, use `sudo muster status --config /var/lib/muster-machine-add/pool.yaml`. If you installed by hand, `sudo muster status` works on v1.3.0 or later; on older versions pass your own file with `--config`.
 3. If you want optional live reads of selected private repository and workflow names, job details, timing and machine history, run `sudo muster link --enable-reads` on the main.
 4. Read the notice and type `yes` only if you want to grant those reads.
 
@@ -622,18 +650,18 @@ Use Kubernetes' [non-graceful shutdown procedure](https://kubernetes.io/docs/con
 
 ## Upgrade a joined pool
 
-### From v1.1.5 to v1.2.1
+### From v1.1.5 or v1.2.1 to v1.3.0
 
-If **Machines** offers v1.2.1, follow the website steps below. For a supported
-pool installed by hand, run `sudo muster upgrade v1.2.1` on the main machine.
+If **Machines** offers v1.3.0, follow the website steps below. For a supported
+pool installed by hand, run `sudo muster upgrade v1.3.0` on the main machine.
 If `cache.budget` is positive, its store read cache must already be running.
 Keep any cache disk reservations unchanged during the upgrade.
 
-Once the upgrade finishes, put the [verified v1.2.1 executable](#verify-a-download-by-hand)
+Once the upgrade finishes, put the [verified v1.3.0 executable](#verify-a-download-by-hand)
 at your usual `muster` path if you installed by hand, then run `sudo muster install`
-once. Keep the prior executable for recovery. Check `sudo muster status` (use
-`--config FILE` for your own pool file) and run a fresh GitHub job before
-[enabling API jobs](#run-jobs-from-an-agent).
+once. Keep the prior executable for recovery. Check `sudo muster status`
+and run a fresh GitHub job. If the upgrade stops, see
+[upgrade recovery](#recover-an-interrupted-upgrade).
 
 ### From v1.1.4 to v1.1.5
 
@@ -648,7 +676,7 @@ for your own pool file) and run a fresh GitHub job.
 
 ### When a website upgrade is offered
 
-Use the version **Machines** offers your pool. The documented sources are v1.1.2 or v1.1.3 for v1.1.4, v1.1.4 for v1.1.5, and v1.1.5 for v1.2.1.
+Use the version **Machines** offers your pool. The documented sources are v1.1.2 or v1.1.3 for v1.1.4, v1.1.4 for v1.1.5, and v1.1.5 or v1.2.1 for v1.3.0.
 
 1. Open **Machines** for your pool and choose **Upgrade**.
 2. Check the version and machine order, then choose **Start upgrade**.
@@ -723,27 +751,28 @@ Use this when the page says **Interrupted** or a by-hand step stops. Do not star
 3. Compare the step, machine and versions with the page. Follow the local recovery instructions for that exact state. For a by-hand upgrade, use **Continue** or **Review the final upgrade step** only if the page offers it for that state.
 4. After by-hand recovery, if you use your own pool file and every machine is serving the target, run `install` once more on the main with the same verified target executable, pool file and install options. This lets Muster report the finished upgrade. Wait for the next current report.
 
-### If the main loses power during a copied upgrade
+### If the main machine loses power during an upgrade to v1.3.0
 
-For a pool you installed by hand, bring back the same main machine and its
-existing Kubernetes data. Wait for the Kubernetes API and the main to be
-Ready. Check local status and the `muster-upgrade` Lease in the `muster`
-namespace. The old process must have exited, and its lease must have expired.
-Keep the recorded step and both executables.
+For a pool installed by hand, start the main machine again and run the same
+command:
 
-If status reports an interrupted step **on the main machine** and that machine
-**has isolated Docker**, rerun `install` on it with the
-[verified target executable](#verify-a-download-by-hand), the same `--address`,
-`--config`, and original network and isolated Docker options. Then follow what
-it prints: if it asks you to rerun `install`, repeat exactly that command; if
-other machines still run the old version, run the original `upgrade` command
-again.
+```sh
+sudo muster upgrade v1.3.0
+```
 
-If the main machine has **no isolated Docker**, even the verified target
-`install` refuses while the interrupted step is recorded. Leave the pool as
-it is. Do not clear the recorded step.
-[Get help with redacted status](#watch-the-pool-and-solve-common-problems).
-For an interrupted step on another machine, get help as well.
+It waits for the machines to come back, checks its own records and continues.
+If the command came from an older version, run it with the
+[verified v1.3.0 program](#verify-a-download-by-hand) instead:
+
+```sh
+sudo ./muster-v1.3.0 upgrade v1.3.0
+```
+
+No other options are needed. If Muster cannot prove that continuing is safe, it
+changes nothing and says what is missing. If the upgrade stopped on another
+machine, the command names it and stops;
+[get help with redacted status](#watch-the-pool-and-solve-common-problems)
+before you change anything there.
 
 **You should see:** the expected version on Ready machines. Once the main reports completion, the website can show **Done**.
 
@@ -769,7 +798,7 @@ Use this if you are restoring an original personal App or reconnecting an empty 
 - Use Linux amd64 and machines you control. Keep a pool for your own projects; use a different pool for another owner. Hosted Add does not attach a pool installed by hand. Don't route fork jobs to organization-level Muster runners (including indirect `pull_request_target` and `workflow_run` triggers). Personal public repositories use the explicit opt-in and approval above.
 - Development runs are native commands, not GitHub jobs: no Docker, local environment, workflow setup, persistent workspace or result-file downloads. One run at a time; upload and output total 256 MiB. GitHub jobs get room first. Revoking a bundle prevents new requests; it doesn't stop an existing run. SSH mode does not answer prompts or forward your agent.
 - Files between jobs is not a shared build cache and v1.0 uses R2, not general S3. Ordinary GitHub artifact actions and GitHub caches still work. Deploy is a dedicated protected-repository route, not a general production runner.
-- Eligible website pools on v1.1.5 can upgrade to v1.2.1 when **Machines** offers it. For older pools, follow the [version-by-version instructions](#upgrade-a-joined-pool) first. Hosted does not offer v1.1.0 or v1.1.1 as upgrade targets. There is no general in-place upgrade from v0.x or automatic isolated Docker helper rotation on release. A signed release or visible machine is not a compatibility guarantee.
+- Eligible website pools on v1.1.5 or v1.2.1 can upgrade to v1.3.0 when **Machines** offers it. For older pools, follow the [version-by-version instructions](#upgrade-a-joined-pool) first. Hosted does not offer v1.1.0 or v1.1.1 as upgrade targets. There is no general in-place upgrade from v0.x or automatic isolated Docker helper rotation on release. A signed release or visible machine is not a compatibility guarantee.
 
 ## Verify a download by hand
 
@@ -779,6 +808,7 @@ For an existing pool, Hosted can still use the matching installer for a pool on 
 
 ### Supported Hosted installers
 
+- [v1.3.0](https://get.muster.swenor.app/v1.3.0)
 - [v1.2.1](https://get.muster.swenor.app/v1.2.1)
 - [v1.1.5](https://get.muster.swenor.app/v1.1.5)
 - [v1.1.4](https://get.muster.swenor.app/v1.1.4)
