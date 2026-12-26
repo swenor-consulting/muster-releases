@@ -265,6 +265,19 @@ Choose the label that matches the job's resources and isolation.
 
 **If not:** wait while **Applying**; check capacity, eligible machines and location. A clean site setup offers a starting native size when ready. If you want to permit Hosted changes after turning them off locally, run `sudo muster site-changes on` on the main. Don't loosen restrictions just to clear a pending status.
 
+### Limit simultaneous jobs of a size
+
+On a hand-installed v1.1.5 pool, edit the existing size in `pool.yaml` on the main machine and add `atMost`. Keep its other settings. For example:
+
+```yaml
+sizes:
+  3c-16g: {memory: 16Gi, processors: 3, upTo: 8, atMost: 2}
+```
+
+Run `sudo muster install` to apply the change. The limit is per organization or connected personal repository, not a single pool-wide limit. Repositories in an organization share its limit. Extra jobs wait at GitHub. Removing `atMost` removes the limit; it must be a positive whole number if set. Deploy sizes are already limited to one. The compiler cache writer and kept build disk do not accept `atMost`.
+
+Changing the limit keeps running jobs in place. The affected listener is replaced, so new jobs of that size briefly wait at GitHub.
+
 ## Add more machines
 
 Use a new worker for capacity, another location or isolated Docker.
@@ -281,6 +294,8 @@ Use a new worker for capacity, another location or isolated Docker.
 **If not:** v1.0 setup installs missing host packages it identifies. If APT fails or an older installer asks you to install a package, fix the package error and follow the printed retry instructions. A worker without suitable virtualization or room does not offer isolated Docker.
 
 ## Set up storage and pass a file between jobs
+
+The compiler-cache pilot is separate from files passed between jobs. In v1.1.5, the approved writer workflow can fill the compiler cache on a schedule from the protected default branch. The existing runner group and workflow restrictions still apply. A manually dispatched run cannot read or write this compiler cache.
 
 Use Cloudflare R2 for files shared by jobs in the same allowed workflow run.
 
@@ -487,9 +502,20 @@ Use Kubernetes' [non-graceful shutdown procedure](https://kubernetes.io/docs/con
 
 ## Upgrade a joined pool
 
-### From v1.1.2 or v1.1.3: when a website upgrade is offered
+### From v1.1.4 to v1.1.5
 
-These steps apply only once **Machines** offers v1.1.4 to your pool.
+If **Machines** offers the upgrade, follow the website steps below for the offered version. For a supported pool installed by hand, run `sudo muster upgrade v1.1.5` on the main machine. If your pool has a cache reservation, its store read cache must already be running.
+
+After the pool finishes upgrading, check `sudo muster version` on the main. A
+pool installed by hand may still have the older executable at `muster`. Keep
+that copy for recovery and put the [verified v1.1.5 executable](#verify-a-download-by-hand)
+at your usual `muster` path. Then run `sudo muster install` once to apply
+the machine-agent repair. Check `sudo muster status` (use `--config FILE`
+for your own pool file) and run a fresh GitHub job.
+
+### When a website upgrade is offered
+
+Use the version **Machines** offers your pool. The documented sources are v1.1.2 or v1.1.3 for v1.1.4, and v1.1.4 for v1.1.5.
 
 1. Open **Machines** for your pool and choose **Upgrade**.
 2. Check the version and machine order, then choose **Start upgrade**.
@@ -564,6 +590,23 @@ Use this when the page says **Interrupted** or a by-hand step stops. Do not star
 3. Compare the step, machine and versions with the page. Follow the local recovery instructions for that exact state. For a by-hand upgrade, use **Continue** or **Review the final upgrade step** only if the page offers it for that state.
 4. After by-hand recovery, if you use your own pool file and every machine is serving the target, run `install` once more on the main with the same verified target executable, pool file and install options. This lets Muster report the finished upgrade. Wait for the next current report.
 
+### If the main loses power during a copied upgrade
+
+For a pool you installed by hand with isolated Docker, bring back the same
+main machine and its existing Kubernetes data. Wait for the Kubernetes API
+and the main to be Ready. Check local status and the `muster-upgrade` Lease
+in the `muster` namespace. The old process must have exited, and its lease
+must have expired. Keep the recorded step and both executables.
+
+If status reports an interrupted main machine step, rerun `install` on the
+main with the [verified target executable](#verify-a-download-by-hand), the
+same `--address`, `--config`, and original network and isolated Docker
+options. The exact target executable checks which agent is selected. If the
+target is already selected, it finishes the interrupted step without switching
+again. Then run the copied `sudo muster upgrade v1.1.5` command again to finish
+any remaining machines. Do not retry the copied command while the interrupted
+step is still recorded.
+
 **You should see:** the expected version on Ready machines. Once the main reports completion, the website can show **Done**.
 
 **If not:** stop and [get help with redacted status](#watch-the-pool-and-solve-common-problems) if status only links back here, the old process may still be running, the API is offline or the instructions do not match. Don't clear the recorded step, run an older `install` or `join`, reuse a temporary credential or change membership to bypass a refusal.
@@ -588,7 +631,7 @@ Use this if you are restoring an original personal App or reconnecting an empty 
 - Use Linux amd64 and machines you control. Keep a pool for your own projects; use a different pool for another owner. Hosted Add does not attach a pool installed by hand. Don't route fork jobs to organization-level Muster runners (including indirect `pull_request_target` and `workflow_run` triggers). Personal public repositories use the explicit opt-in and approval above.
 - Development runs are native commands, not GitHub jobs: no Docker, local environment, workflow setup, persistent workspace or result-file downloads. One run at a time; upload and output total 256 MiB. GitHub jobs get room first. Revoking a bundle prevents new requests; it doesn't stop an existing run. SSH mode does not answer prompts or forward your agent.
 - Files between jobs is not a shared build cache and v1.0 uses R2, not general S3. Ordinary GitHub artifact actions and GitHub caches still work. Deploy is a dedicated protected-repository route, not a general production runner.
-- Eligible website pools on v1.1.2 or v1.1.3 can upgrade to v1.1.4 when **Machines** offers it. Upgrade from v1.0.x to v1.1.4 by hand when offered. Hosted does not offer v1.1.0 or v1.1.1 as upgrade targets. There is no general in-place upgrade from v0.x or automatic isolated Docker helper rotation on release. A signed release or visible machine is not a compatibility guarantee.
+- Eligible website pools on v1.1.4 can upgrade to v1.1.5 when **Machines** offers it. Eligible website pools on v1.1.2 or v1.1.3 can upgrade to v1.1.4; from v1.0.x, use the by-hand commands when offered. Hosted does not offer v1.1.0 or v1.1.1 as upgrade targets. There is no general in-place upgrade from v0.x or automatic isolated Docker helper rotation on release. A signed release or visible machine is not a compatibility guarantee.
 
 ## Verify a download by hand
 
@@ -598,6 +641,7 @@ For an existing pool, Hosted can still use the matching installer for a pool on 
 
 ### Supported Hosted installers
 
+- [v1.1.5](https://get.muster.swenor.app/v1.1.5)
 - [v1.1.4](https://get.muster.swenor.app/v1.1.4)
 - [v1.1.3](https://get.muster.swenor.app/v1.1.3)
 - [v1.1.2](https://get.muster.swenor.app/v1.1.2)
