@@ -626,7 +626,8 @@ Use Kubernetes' [non-graceful shutdown procedure](https://kubernetes.io/docs/con
 
 If **Machines** offers v1.2.1, follow the website steps below. For a supported
 pool installed by hand, run `sudo muster upgrade v1.2.1` on the main machine.
-If the pool has a cache reservation, its store read cache must already be running.
+If `cache.budget` is positive, its store read cache must already be running.
+Keep any cache disk reservations unchanged during the upgrade.
 
 Once the upgrade finishes, put the [verified v1.2.1 executable](#verify-a-download-by-hand)
 at your usual `muster` path if you installed by hand, then run `sudo muster install`
@@ -729,13 +730,16 @@ Ready. Check local status and the `muster-upgrade` Lease in the `muster`
 namespace. The old process must have exited, and its lease must have expired.
 Keep the recorded step and both executables.
 
-If status reports an interrupted main machine step, rerun `install` on the
-main with the [verified target executable](#verify-a-download-by-hand), the
-same `--address`, `--config`, and original network and isolated Docker
-options, if used. A bare `sudo muster install` is not enough here. If the target
-tells you to rerun `install` to finalize the dashboard, repeat that exact command
-with the same options. After the interrupted step has cleared, run the original
-`upgrade` command again only if other machines still run the old version.
+For a pool **with isolated Docker**, rerun `install` on the main with the
+[verified target executable](#verify-a-download-by-hand), the same `--address`,
+`--config`, and original network and isolated Docker options. After the
+interrupted step clears, run the original `upgrade` command again if other
+machines still run the old version.
+
+For a pool **without isolated Docker**, even the verified target `install`
+refuses while the interrupted step is recorded. Leave the pool as it is.
+Do not clear the recorded step.
+[Get help with redacted status](#watch-the-pool-and-solve-common-problems).
 
 **You should see:** the expected version on Ready machines. Once the main reports completion, the website can show **Done**.
 
