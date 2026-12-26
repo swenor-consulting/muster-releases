@@ -1,6 +1,6 @@
 # Muster releases
 
-Muster runs GitHub Actions on a pool of Linux machines you own. Start with one main machine; add workers when you need more room. This guide covers v1.1 setup and v1.2.0 API jobs.
+Muster runs GitHub Actions on a pool of Linux machines you own. Start with one main machine; add workers when you need more room. This guide covers pool setup and API jobs in v1.2.1.
 
 ## Contents
 
@@ -105,10 +105,10 @@ Run this on the machine you intend to add, not on your laptop or the current mai
 1. Choose **View the script** if shown.
 2. Choose **Copy command**.
 3. On the machine, sign in as your normal user and use a directory only you can write.
-4. Check the command's shape before pasting. For a new pool, Hosted offers v1.1.4. Use the exact version on the page and its actual key; `<KEY>` is a placeholder:
+4. Check the command's shape before pasting. For a new pool, Hosted offers v1.2.1. Use the exact version on the page and its actual key; `<KEY>` is a placeholder:
 
    ```sh
-   curl -fsSL https://get.muster.swenor.app/v1.1.4 | sh -s -- <KEY>
+   curl -fsSL https://get.muster.swenor.app/v1.2.1 | sh -s -- <KEY>
    ```
 
 5. Run the exact command once. The version has three decimal components and the official URL has no query or fragment. The value after `--` is 32 characters of `A–Z` or `2–7`. The site's copied command uses `curl -L`; to require a direct 200 without redirects, [use the saved-file procedure](#download-and-inspect-the-installer) instead.
@@ -436,15 +436,35 @@ If SSH refuses forwarding, check the agreed login and forwarding policy with the
 
 ## Run jobs from an agent
 
-Muster v1.2.0 can run jobs through Hosted without installing the Muster CLI
+Muster v1.2.1 can run jobs through Hosted without installing the Muster CLI
 on the client. A submitted job continues after the client disconnects.
 GitHub Actions jobs take priority and can interrupt API jobs. Interrupted
 jobs are not retried automatically. API jobs run without Docker or GPU for now.
 
-First bring the pool to v1.2.0 and complete `sudo muster install` with your
-existing options. Use an installed private network and a connected GitHub
-scope. Install using a root-owned pool file under a protected directory
-such as `/etc/muster`; don't leave its GitHub App key in a user's home.
+First [upgrade the pool to v1.2.1](#upgrade-a-joined-pool). You need an
+installed private network and a connected GitHub scope. Use a root-owned
+pool file and GitHub App key under a protected directory. If you installed
+by hand and those files are still in your home directory, move them before
+turning Jobs on. For example, replace the source paths, pool address and
+interface below with yours:
+
+```sh
+sudo install -d -o root -g root -m 0700 /etc/muster
+sudo install -o root -g root -m 0600 "$HOME/.config/muster/github-app.pem" /etc/muster/github-app.pem
+sed "s|$HOME/.config/muster/github-app.pem|/etc/muster/github-app.pem|" \
+  "$HOME/.config/muster/pool.yaml" |
+  sudo install -o root -g root -m 0600 /dev/stdin /etc/muster/pool.yaml
+```
+
+Check that the new pool file's `keyFile` points to `/etc/muster/github-app.pem`
+before you run `install`. Keep any other options used to install the pool:
+
+```sh
+sudo muster install --address YOUR_CONTROL_ADDRESS --private-interface YOUR_INTERFACE \
+  --config /etc/muster/pool.yaml
+```
+
+Once `install` succeeds, remove the obsolete copies from your home directory.
 
 1. If your pool isn't linked, open **Connect an existing installation** on
    the Hosted home page and select **Get a connection code**. On the main
@@ -493,11 +513,24 @@ For MCP, follow the agent setup on **Pool API keys** or connect to
 to find the pool, `run_job` with an `idempotency_key` to submit, `read_job`
 for status and output, `list_jobs` to find jobs, or `cancel_job`.
 
+The Hosted pool page shows API jobs and their logs. The pool's own dashboard
+shows waiting and running API jobs and recent interruptions in **Queue**,
+without logs.
+
+GitHub jobs get capacity first. If a GitHub job stops a running API job,
+the API job is `interrupted`, even if its command returns exit code 0 on
+shutdown. An API job waiting for that capacity keeps its job ID and place
+in the queue. A `refused` job includes a reason.
+
+If a machine restarts or loses a running job before recording its exit,
+the result is `unknown`: the exit code is not known. Use the same job ID
+to check its status; don't assume that the job finished or ran again.
+
 ### Run a job from a repository
 
 Supply `repo` as `owner/name` and either `ref` (a branch or tag) or
 `base_sha` (a full commit SHA). Jobs get the selected source without Git
-history, submodules or Git LFS files.
+history or submodules. Muster does not fetch Git LFS objects separately.
 
 Private source is opt-in for connected organizations. Approve **Repository
 Contents: Read** on the pool's GitHub App and its installation, then run
@@ -517,8 +550,9 @@ continue until its timeout; check the worker before assuming it stopped.
 If `jobs off` reports an error, fix the problem and rerun it before
 another install so Jobs doesn't come back on.
 Unexpired keys that were not revoked work again when you re-enable Jobs on
-the same link. To turn off only private source for new jobs, run
-`sudo muster jobs on` without `--private`.
+the same link. To turn off only private source, run `sudo muster jobs on`
+without `--private`. Waiting private-source jobs are refused; private-source
+jobs that already started continue.
 
 ## Watch the pool and solve common problems
 
@@ -588,6 +622,17 @@ Use Kubernetes' [non-graceful shutdown procedure](https://kubernetes.io/docs/con
 
 ## Upgrade a joined pool
 
+### From v1.1.5 to v1.2.1
+
+If **Machines** offers v1.2.1, follow the website steps below. For a supported
+pool installed by hand, run `sudo muster upgrade v1.2.1` on the main machine.
+If the pool has a cache reservation, its store read cache must already be running.
+
+Once the upgrade finishes, put the [verified v1.2.1 executable](#verify-a-download-by-hand)
+at your usual `muster` path if you installed by hand, then run `sudo muster install`
+once. Keep the prior executable for recovery. Check `sudo muster status` and run a
+fresh GitHub job before [enabling API jobs](#run-jobs-from-an-agent).
+
 ### From v1.1.4 to v1.1.5
 
 If **Machines** offers the upgrade, follow the website steps below for the offered version. For a supported pool installed by hand, run `sudo muster upgrade v1.1.5` on the main machine. If your pool has a cache reservation, its store read cache must already be running.
@@ -601,7 +646,7 @@ for your own pool file) and run a fresh GitHub job.
 
 ### When a website upgrade is offered
 
-Use the version **Machines** offers your pool. The documented sources are v1.1.2 or v1.1.3 for v1.1.4, and v1.1.4 for v1.1.5.
+Use the version **Machines** offers your pool. The documented sources are v1.1.2 or v1.1.3 for v1.1.4, v1.1.4 for v1.1.5, and v1.1.5 for v1.2.1.
 
 1. Open **Machines** for your pool and choose **Upgrade**.
 2. Check the version and machine order, then choose **Start upgrade**.
@@ -610,7 +655,7 @@ Use the version **Machines** offers your pool. The documented sources are v1.1.2
 
 If the upgrade stops at a machine and the page offers **Upgrade** again, fix the reason shown and confirm again. Machines already verified at the new version are skipped. If the page says **Interrupted**, follow [upgrade recovery](#recover-an-interrupted-upgrade) instead.
 
-The website can upgrade eligible pools with one machine or several, including isolated Docker and existing cache reservations. It does not change those reservations or install a different isolated Docker helper. It cannot skip an intermediate version the page says is required. A joined privileged Docker worker blocks the upgrade, even if withdrawn; never give it pool credentials. For a pool installed by hand without website setup, use `sudo muster upgrade v1.1.4` on the main machine if the pool supports that target. Linking its reports to the website does not enable website upgrades.
+The website can upgrade eligible pools with one machine or several, including isolated Docker and existing cache reservations. It does not change those reservations or install a different isolated Docker helper. It cannot skip an intermediate version the page says is required. A joined privileged Docker worker blocks the upgrade, even if withdrawn; never give it pool credentials. A pool installed by hand uses the command for its supported target from the main machine. Linking its reports to the website does not enable website upgrades.
 
 #### A worker is not set up for upgrades from the site
 
@@ -678,20 +723,19 @@ Use this when the page says **Interrupted** or a by-hand step stops. Do not star
 
 ### If the main loses power during a copied upgrade
 
-For a pool you installed by hand with isolated Docker, bring back the same
-main machine and its existing Kubernetes data. Wait for the Kubernetes API
-and the main to be Ready. Check local status and the `muster-upgrade` Lease
-in the `muster` namespace. The old process must have exited, and its lease
-must have expired. Keep the recorded step and both executables.
+For a pool you installed by hand, bring back the same main machine and its
+existing Kubernetes data. Wait for the Kubernetes API and the main to be
+Ready. Check local status and the `muster-upgrade` Lease in the `muster`
+namespace. The old process must have exited, and its lease must have expired.
+Keep the recorded step and both executables.
 
 If status reports an interrupted main machine step, rerun `install` on the
 main with the [verified target executable](#verify-a-download-by-hand), the
 same `--address`, `--config`, and original network and isolated Docker
-options. The exact target executable checks which agent is selected. If the
-target is already selected, it finishes the interrupted step without switching
-again. Then run the copied `sudo muster upgrade v1.1.5` command again to finish
-any remaining machines. Do not retry the copied command while the interrupted
-step is still recorded.
+options, if used. A bare `sudo muster install` is not enough here. If the target
+tells you to rerun `install` to finalize the dashboard, repeat that exact command
+with the same options. After the interrupted step has cleared, run the original
+`upgrade` command again only if other machines still run the old version.
 
 **You should see:** the expected version on Ready machines. Once the main reports completion, the website can show **Done**.
 
@@ -717,7 +761,7 @@ Use this if you are restoring an original personal App or reconnecting an empty 
 - Use Linux amd64 and machines you control. Keep a pool for your own projects; use a different pool for another owner. Hosted Add does not attach a pool installed by hand. Don't route fork jobs to organization-level Muster runners (including indirect `pull_request_target` and `workflow_run` triggers). Personal public repositories use the explicit opt-in and approval above.
 - Development runs are native commands, not GitHub jobs: no Docker, local environment, workflow setup, persistent workspace or result-file downloads. One run at a time; upload and output total 256 MiB. GitHub jobs get room first. Revoking a bundle prevents new requests; it doesn't stop an existing run. SSH mode does not answer prompts or forward your agent.
 - Files between jobs is not a shared build cache and v1.0 uses R2, not general S3. Ordinary GitHub artifact actions and GitHub caches still work. Deploy is a dedicated protected-repository route, not a general production runner.
-- Eligible website pools on v1.1.4 can upgrade to v1.1.5 when **Machines** offers it. Eligible website pools on v1.1.2 or v1.1.3 can upgrade to v1.1.4; from v1.0.x, use the by-hand commands when offered. Hosted does not offer v1.1.0 or v1.1.1 as upgrade targets. There is no general in-place upgrade from v0.x or automatic isolated Docker helper rotation on release. A signed release or visible machine is not a compatibility guarantee.
+- Eligible website pools on v1.1.5 can upgrade to v1.2.1 when **Machines** offers it. For older pools, follow the [version-by-version instructions](#upgrade-a-joined-pool) first. Hosted does not offer v1.1.0 or v1.1.1 as upgrade targets. There is no general in-place upgrade from v0.x or automatic isolated Docker helper rotation on release. A signed release or visible machine is not a compatibility guarantee.
 
 ## Verify a download by hand
 
@@ -727,6 +771,7 @@ For an existing pool, Hosted can still use the matching installer for a pool on 
 
 ### Supported Hosted installers
 
+- [v1.2.1](https://get.muster.swenor.app/v1.2.1)
 - [v1.1.5](https://get.muster.swenor.app/v1.1.5)
 - [v1.1.4](https://get.muster.swenor.app/v1.1.4)
 - [v1.1.3](https://get.muster.swenor.app/v1.1.3)
