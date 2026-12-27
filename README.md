@@ -277,7 +277,7 @@ Running jobs are not touched. An agent with an operate key can do the same with 
 
 **You should see:** the new value on the size once it is applied.
 
-**If not:** the disk of an isolated Docker size cannot be changed; add a new size instead. If the page says no eligible machine has enough disk space, choose a smaller disk. The limit cannot be changed on the website while a personal GitHub account is connected. A size without these choices was not set up on the website, or the pool was installed by hand: edit the pool file as shown below.
+**If not:** the disk of an isolated Docker size cannot be changed; add a new size instead. If the page says no eligible machine has enough disk space, choose a smaller disk. The limit cannot be changed on the website while a personal GitHub account is connected. If a size has no such choices on a pool set up through the website, they may be back later, for example once site changes are on again. Do not edit that pool's file to get around it: the website may then stop managing the size. On a pool installed by hand, edit the pool file as shown below.
 
 ### Limit simultaneous jobs of a size
 
@@ -555,8 +555,9 @@ size that API jobs may use. Set the sizes for API jobs on the main machine:
 name every size you want to keep, for example
 `sudo muster jobs on --size 2c-8g --size 4c-16g`. Add `--private` if API jobs
 may use private repositories; without it that is turned off.
-`sudo muster jobs status` shows the enabled sizes and any change that has not
-been applied yet.
+`sudo muster jobs status` shows the enabled sizes. It also says so if API jobs
+do not use an applied size yet. While a website change is still being applied,
+it can answer `cannot establish serving Jobs settings`; try again in a minute.
 
 ### Run a job from a repository
 
@@ -774,8 +775,8 @@ sudo ./muster upgrade v1.3.1
 ```
 
 No other options are needed. If Muster cannot prove that continuing is safe, it
-changes nothing and says what is missing. If the upgrade stopped on another
-machine, the command names it and stops;
+changes nothing and says what is missing. If it reports an interrupted step on
+another machine, it names that machine and stops;
 [get help with redacted status](#watch-the-pool-and-solve-common-problems)
 before you change anything there.
 
