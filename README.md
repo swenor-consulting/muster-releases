@@ -281,11 +281,11 @@ Running jobs are not touched. An agent with an operate key can do the same with 
 
 ### Limit simultaneous jobs of a size
 
-On a hand-installed pool on v1.1.5 or later, edit the existing size in `pool.yaml` on the main machine and add `atMost`. Keep its other settings. For example:
+On a hand-installed pool on v1.1.5 or later, edit the existing size in `pool.yaml` on the main machine and add `atMost`. Keep its other settings. To change the disk, set `disk` on the same line. For example, 20 GiB of disk and at most two jobs at once:
 
 ```yaml
 sizes:
-  3c-16g: {memory: 16Gi, processors: 3, upTo: 8, atMost: 2}
+  3c-16g: {memory: 16Gi, processors: 3, upTo: 8, disk: 20Gi, atMost: 2}
 ```
 
 Run `sudo muster install` to apply the change. The limit is per organization or connected personal repository, not a single pool-wide limit. Repositories in an organization share its limit. Extra jobs wait at GitHub. Removing `atMost` removes the limit; it must be a positive whole number if set. Deploy sizes are already limited to one. The compiler cache writer and kept build disk do not accept `atMost`.
@@ -555,6 +555,8 @@ size that API jobs may use. Set the sizes for API jobs on the main machine:
 name every size you want to keep, for example
 `sudo muster jobs on --size 2c-8g --size 4c-16g`. Add `--private` if API jobs
 may use private repositories; without it that is turned off.
+**Let running API jobs and `muster run` commands finish first:** changing the
+sizes can stop them. GitHub jobs keep running.
 `sudo muster jobs status` shows the enabled sizes. It also says so if API jobs
 do not use an applied size yet. While a website change is still being applied,
 it can answer `cannot establish serving Jobs settings`; try again in a minute.
@@ -779,6 +781,12 @@ changes nothing and says what is missing. If it reports an interrupted step on
 another machine, it names that machine and stops;
 [get help with redacted status](#watch-the-pool-and-solve-common-problems)
 before you change anything there.
+
+If you were upgrading a machine with isolated Docker **by hand** with `install`
+or `join --kubeconfig`, not with `upgrade`, wait until that machine and its k3s
+service are back. Then run the same command on it again with the same verified
+target program and its original options. If it asks you to run a command again,
+repeat exactly that one.
 
 **You should see:** the expected version on Ready machines. Once the main reports completion, the website can show **Done**.
 
