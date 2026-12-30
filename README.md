@@ -806,7 +806,8 @@ The website offers only the newest version, and v1.6.0 cannot be reached in one
 step from here. So run `sudo muster upgrade v1.3.1` on the main machine first,
 also on a pool set up on the website. When `sudo muster status` says
 `Upgrade to v1.3.1 completed.`, go on
-[to v1.6.0](#from-v131-v140-or-v150-to-v160).
+[to v1.6.0](#from-v131-v140-or-v150-to-v160). If you installed by hand, the
+older program needs your pool file for this: `sudo muster status --config FILE`.
 If `cache.budget` is positive, its store read cache must already be running.
 Keep any cache disk reservations unchanged during the upgrade.
 
