@@ -313,7 +313,9 @@ Running jobs are not touched. An agent with an operate key can do the same with 
 ### Choose which jobs start first
 
 From v1.6.0, each job size can have a level: **first**, **normal** or **last**.
-Among waiting jobs, a higher level starts first.
+The pool tries waiting jobs of a higher level first. It is a preference, not a
+strict order: when a whole machine becomes free, a small job of a lower level can
+still start before a large one of a higher level.
 
 1. Open **Job sizes** and choose **Change level** for the size.
 2. To set the level only for one organization or connected repository, choose **Change level for one organization or repository**. It counts before the level of the size.
@@ -384,20 +386,6 @@ Use Cloudflare R2 for files shared by jobs in the same allowed workflow run.
 
 **If not:** reload after correcting a bad clock, expired form or named bucket error. Stop on a fingerprint mismatch. A presign denial can mean the switch is off or applying, the branch changed, or the job has no permission. Never log the credential or a signed URL.
 
-### Read files from each machine's own disk
-
-From v1.6.0, you can switch on the read cache on the **Storage** page. Jobs then
-read a file that another job uploaded from the disk of their own machine, once
-the machine has it. Choose the disk space on each machine and the job sizes that
-use it. The page names each machine that keeps too little disk free, and what to
-do there. A new machine keeps disk free for it if you add a space and
-`--cache-reserve 100Gi`, with your amount, to the end of its setup command. On
-the main machine, the amount cannot be changed later from the website.
-
-The page also shows how much is stored, counted once an hour. To send no count,
-set `store.usage: false` in the pool file on the main machine and run
-`sudo muster install`.
-
 ### Upload and download with Bash
 
 Use this example in both jobs with `curl`, `jq` and coreutils available. Keep tracing off. The URL in the function is available inside an admitted job; don't use it from a browser or development command.
@@ -446,6 +434,40 @@ Use this example in both jobs with `curl`, `jq` and coreutils available. Keep tr
 **You should see:** the checksum passes before the archive is used. If you also declare byte size, check it before moving or extracting.
 
 **If not:** HTTP 412 means the file already exists; choose an attempt-specific name in both jobs for a rerun. A failed verification means don't use the archive. Turning access off stops new URLs after apply; old URLs expire and R2 lifecycle rules can expire objects.
+
+### Read files from each machine's own disk
+
+From v1.6.0, a machine can keep copies of these files on its own disk. A job
+that asks for a file the machine already has does not download it again.
+
+1. On the **Storage** page, switch on the read cache. Choose the disk space on each machine and the job sizes that use it. The page names each machine that keeps too little disk free, and what to do there.
+2. On a new machine, keep disk free for it: add a space and `--cache-reserve 100Gi`, with your amount, to the end of its setup command.
+3. In a consumer job of such a size, ask the machine first and download as before if that fails. Replace step 5 above with this code, after the same function:
+
+   ```bash
+   token=$(
+     printf 'header = "Authorization: Bearer %s"\nurl = "%s&audience=muster-store-cache"\n' \
+       "$ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL" |
+       curl -q -fsS --max-time 10 --config - | jq -er .value
+   ) &&
+     printf 'header = "Authorization: Bearer %s"\n' "$token" |
+       curl -q -fsS --noproxy '*' --connect-timeout 5 --max-time 120 --config - \
+         --json '{"name":"build.tar"}' --output build.tar.part \
+         http://muster-store-cache.muster-store-cache.svc.cluster.local/v1/artifact &&
+     printf '%s  build.tar.part\n' "$EXPECTED_DIGEST" | sha256sum --check || {
+       url=$(artifact_url get build.tar) || exit 1
+       printf 'url = "%s"\n' "$url" |
+         curl -q -fsS --config - --max-time 120 --output build.tar.part || exit 1
+       printf '%s  build.tar.part\n' "$EXPECTED_DIGEST" | sha256sum --check || exit 1
+     }
+   mv -- build.tar.part build.tar
+   ```
+
+**You should see:** the checksum passes. The first job on a machine still reads from your storage; later jobs there read the copy.
+
+The **Storage** page also shows how much is stored, counted once an hour. To
+send no count, set `store.usage: false` in the pool file on the main machine and
+run `sudo muster install`.
 
 ## Deploy runners
 
@@ -867,21 +889,22 @@ For a pool installed by hand, start the main machine again and run the same
 command:
 
 ```sh
-sudo muster upgrade v1.6.0
+sudo muster upgrade vX.Y.Z
 ```
 
 It waits for the machines to come back, checks its own records and continues.
 If the command came from an older version, run it with the
-[verified v1.6.0 program](#verify-a-download-by-hand) instead, in the directory
+[verified program of that version](#verify-a-download-by-hand) instead, in the directory
 where you verified it:
 
 ```sh
-sudo ./muster upgrade v1.6.0
+sudo ./muster upgrade vX.Y.Z
 ```
 
-Use the version you were upgrading to. No other options are needed. This works
-if the main machine stopped during its own part of the upgrade. If Muster cannot
-prove that continuing is safe, it changes nothing and says what is missing.
+Replace `vX.Y.Z` with the version you were upgrading to. No other options are
+needed. This works if the main machine stopped during its own part of the
+upgrade. If Muster cannot prove that continuing is safe, it changes nothing and
+says what is missing.
 
 If you were upgrading a machine with isolated Docker **by hand** with `install`
 or `join --kubeconfig`, not with `upgrade`, wait until that machine and its k3s
@@ -891,18 +914,17 @@ repeat exactly that one.
 
 ### The main machine stopped while another machine was being upgraded
 
-There is no way yet to finish such an upgrade yourself. A later release will
-bring it. It is the same whether only the main machine lost power or was
-restarted, or all machines were off. You recognize it when all machines are back
-and the same `upgrade` command stops:
+Turn all machines on and run the same `upgrade` command once more. If it says
+`run the same upgrade command again after` and a time, or
+`retry after it expires at` and a time, wait until then and run it once more.
+It can then go on by itself.
 
-- In the first 15 minutes it can say
-  `could not confirm withdrawal of the staging order; retry after it expires at`
-  and a time.
-- After that time it says `recover the interrupted worker upgrade on` and the
-  name of the machine.
-- If you have already removed that machine, it says
-  `cannot verify the recorded enrollment for` and its name.
+If it now says `recover the interrupted worker upgrade on` and the name of a
+machine, that machine was already in the middle of its own step. There is no way
+yet to finish such an upgrade yourself; a later release will bring it. It is the
+same whether only the main machine stopped or all machines were off. If you have
+already removed that machine, the command says
+`cannot verify the recorded enrollment for` and its name instead.
 
 What works until then: new native jobs run on the main machine. Jobs that were
 running on the named machine finish if it stayed on, but it takes no new ones.
