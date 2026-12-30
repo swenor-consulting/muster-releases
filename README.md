@@ -448,8 +448,15 @@ Use this example in both jobs with `curl`, `jq` and coreutils available. Keep tr
 From v1.6.0, a machine can keep copies of these files on its own disk. A job
 that asks for a file the machine already has does not download it again.
 
-1. On the **Storage** page, switch on the read cache. Choose the disk space on each machine and the job sizes that use it. The page names each machine that keeps too little disk free, and what to do there.
-2. On a new machine, keep disk free for it: add a space and `--cache-reserve 100Gi`, with your amount, to the end of its setup command.
+Every machine of the pool must keep disk free for the copies. You choose the
+amount when you add a machine: add a space and `--cache-reserve 100Gi`, with
+your amount, to the end of its setup command (from v1.5.0 also for the first
+machine). A worker without it can be removed and added again. A main machine
+cannot be changed later: if it was added without an amount, this pool cannot use
+the read cache.
+
+1. On the **Storage** page, set up storage first.
+2. There, switch on the read cache. Choose the disk space on each machine and the job sizes that use it. The page names each machine that keeps no disk free, or less than the others, and what to do there.
 3. In a consumer job of such a size, ask the machine first and download as before if that fails. Replace step 5 above with this code, after the same function:
 
    ```bash
