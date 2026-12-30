@@ -324,7 +324,8 @@ As soon as one level is set anywhere, a job that has waited longer than
 5 minutes for processors or memory can also get a place kept free. The pool
 keeps at most one place: for the highest level first, then for the job that has
 waited longest. Smaller jobs can then wait although that machine has some room.
-Running jobs are never stopped for this. API jobs come after all GitHub jobs. A
+Running jobs are never stopped for this, and you don't have to do anything for
+it. API jobs come after all GitHub jobs. A
 **last** job can wait for a long time while others keep coming.
 
 On a pool installed by hand, set `priority: first`, `normal` or `last` on the
@@ -784,8 +785,11 @@ type `yes`. Without it, everything you saw before stays.
 
 ### From v1.1.5 or v1.2.1 to v1.3.1
 
-If **Machines** offers v1.3.1, follow the website steps below. For a supported
-pool installed by hand, run `sudo muster upgrade v1.3.1` on the main machine.
+The website offers only the newest version, and v1.6.0 cannot be reached in one
+step from here. So run `sudo muster upgrade v1.3.1` on the main machine first,
+also on a pool set up on the website. When `sudo muster status` says
+`Upgrade to v1.3.1 completed.`, go on
+[to v1.6.0](#from-v131-v140-or-v150-to-v160).
 If `cache.budget` is positive, its store read cache must already be running.
 Keep any cache disk reservations unchanged during the upgrade.
 
