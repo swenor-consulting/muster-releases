@@ -105,13 +105,14 @@ Run this on the machine you intend to add, not on your laptop or the current mai
 1. Choose **View the script** if shown.
 2. Choose **Copy command**.
 3. On the machine, sign in as your normal user and use a directory only you can write.
-4. Check the command's shape before pasting. For a new pool, Hosted offers v1.6.0. Use the exact version on the page and its actual key; `<KEY>` is a placeholder:
+4. If jobs should later [read files from each machine's own disk](#read-files-from-each-machines-own-disk), add its option to the command now. On the main machine this cannot be done later.
+5. Check the command's shape before pasting. For a new pool, Hosted offers v1.6.0. Use the exact version on the page and its actual key; `<KEY>` is a placeholder:
 
    ```sh
    curl -fsSL https://get.muster.swenor.app/v1.6.0 | sh -s -- <KEY>
    ```
 
-5. Run the exact command once. The version has three decimal components and the official URL has no query or fragment. The value after `--` is 32 characters of `A–Z` or `2–7`. The site's copied command uses `curl -L`; to require a direct 200 without redirects, [use the saved-file procedure](#download-and-inspect-the-installer) instead.
+6. Run the exact command once. The version has three decimal components and the official URL has no query or fragment. The value after `--` is 32 characters of `A–Z` or `2–7`. The site's copied command uses `curl -L`; to require a direct 200 without redirects, [use the saved-file procedure](#download-and-inspect-the-installer) instead.
 
 **You should see:** release verification before privileged setup starts, followed by terminal success.
 
@@ -347,8 +348,9 @@ settings to go back to the order without levels.
 From v1.6.0, the main machine can have a location too. Under **Your machines**
 set a **Location** on the machines that should run the size, then pin the size
 to it under **Job sizes**. Its jobs wait for a machine at that location, also
-while another machine is idle. While an upgrade is running, the page may show no
-location; the pin still applies.
+while another machine is idle. If the website offers no change for a machine,
+its location was set on the machine itself with `--site`: change it there. While
+an upgrade is running, the page may show no location; the pin still applies.
 
 ### Limit simultaneous jobs of a size
 
