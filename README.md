@@ -719,6 +719,15 @@ Pause a worker temporarily; remove it only if it is leaving the pool.
 
 **If not:** if site changes are off, follow the serving command's local guidance. Use [worker removal](#remove-a-machine-added-from-hosted-muster) only to retire the machine.
 
+### Change settings while a machine is away
+
+From v1.6.0, most changes also go through while a worker is switched off or cut
+off from the pool. When it is back, it gets the changes and then takes jobs again
+by itself. An organization can only be taken out completely once the worker is
+back if a job of that organization was still on it: `sudo muster install` then
+stops while it deletes the namespace. Run the same command again when the worker
+is back. An upgrade needs every machine.
+
 ### Remove a machine added from Hosted Muster
 
 Remove workers before the main; use the guided drain for a reachable worker.
