@@ -213,7 +213,7 @@ Use this to add an organization in the pool file when the pool page can't connec
 
 1. In the organization's GitHub settings, create a GitHub App with the organization permission **Self-hosted runners: Read and write** and the repository permission **Actions: Read**. Turn its webhook off. An App you made by hand before can be used again if no other entry in the pool file uses it.
 2. Install the App on the organization. Note its App ID and the installation ID, the number at the end of the installation page's address.
-3. Generate a private key for the App, copy the file to the main machine and store it there:
+3. Generate a private key for the App, copy the file to the main machine and store it there. The command replaces a file of the same name, so give each organization's key its own name and check with `sudo ls /etc/muster` that it isn't taken:
 
    ```sh
    sudo install -D -m 600 another-org.pem /etc/muster/another-org.pem
@@ -234,7 +234,7 @@ Use this to add an organization in the pool file when the pool page can't connec
 
 5. On the main machine, run `sudo muster install`.
 
-**You should see:** the install ends without an error. Then [run a job](#run-your-first-job) from a repository of that organization. It needs a size that is not only for Deploy runners. The pool page does not list an App made by hand under **Connected GitHub App**.
+**You should see:** the install ends without an error. Then [run a job](#run-your-first-job) from a repository of that organization, with an ordinary native size. The pool page does not list an App made by hand under **Connected GitHub App**.
 
 **If not:** if the install refuses the organization with "no local confirmation", its entry says `managedByMuster: true`. That works only for an App that Muster made and that was confirmed on this machine.
 
