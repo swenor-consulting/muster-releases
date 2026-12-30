@@ -1,6 +1,6 @@
 # Muster releases
 
-Muster runs GitHub Actions on a pool of Linux machines you own. Start with one main machine; add workers when you need more room. This guide covers pool setup and API jobs in v1.3.1.
+Muster runs GitHub Actions on a pool of Linux machines you own. Start with one main machine; add workers when you need more room. This guide covers pool setup and API jobs in v1.6.0.
 
 ## Contents
 
@@ -105,10 +105,10 @@ Run this on the machine you intend to add, not on your laptop or the current mai
 1. Choose **View the script** if shown.
 2. Choose **Copy command**.
 3. On the machine, sign in as your normal user and use a directory only you can write.
-4. Check the command's shape before pasting. For a new pool, Hosted offers v1.3.1. Use the exact version on the page and its actual key; `<KEY>` is a placeholder:
+4. Check the command's shape before pasting. For a new pool, Hosted offers v1.6.0. Use the exact version on the page and its actual key; `<KEY>` is a placeholder:
 
    ```sh
-   curl -fsSL https://get.muster.swenor.app/v1.3.1 | sh -s -- <KEY>
+   curl -fsSL https://get.muster.swenor.app/v1.6.0 | sh -s -- <KEY>
    ```
 
 5. Run the exact command once. The version has three decimal components and the official URL has no query or fragment. The value after `--` is 32 characters of `A–Z` or `2–7`. The site's copied command uses `curl -L`; to require a direct 200 without redirects, [use the saved-file procedure](#download-and-inspect-the-installer) instead.
@@ -298,7 +298,7 @@ Choose the label that matches the job's resources and isolation.
 
 ### Change the disk or the job limit on the website
 
-On a pool added from Hosted Muster that runs v1.3.1:
+On a pool added from Hosted Muster that runs v1.3.1 or later:
 
 1. Open **Job sizes** and find the size.
 2. Choose **Change disk**, enter the new disk in GiB and choose **Save disk**. New jobs use it.
@@ -309,6 +309,34 @@ Running jobs are not touched. An agent with an operate key can do the same with 
 **You should see:** the new value on the size once it is applied.
 
 **If not:** the disk of an isolated Docker size cannot be changed; add a new size instead. If the page says no eligible machine has enough disk space, choose a smaller disk. The limit cannot be changed on the website while a personal GitHub account is connected. If a size has no such choices on a pool set up through the website, they may be back later, for example once site changes are on again. Do not edit that pool's file to get around it: the website may then stop managing the size. On a pool installed by hand, edit the pool file as shown below.
+
+### Choose which jobs start first
+
+From v1.6.0, each job size can have a level: **first**, **normal** or **last**.
+Among waiting jobs, a higher level starts first.
+
+1. Open **Job sizes** and choose **Change level** for the size.
+2. To set the level only for one organization or connected repository, choose **Change level for one organization or repository**. It counts before the level of the size.
+
+As soon as one level is set anywhere, a job that has waited longer than
+5 minutes for processors or memory can also get a place kept free. The pool
+keeps at most one place: for the highest level first, then for the job that has
+waited longest. Smaller jobs can then wait although that machine has some room.
+Running jobs are never stopped for this. API jobs come after all GitHub jobs. A
+**last** job can wait for a long time while others keep coming.
+
+On a pool installed by hand, set `priority: first`, `normal` or `last` on the
+size in `pool.yaml`, or `projectPriority: {my-org: last}` for one organization,
+then run `sudo muster install`. Remove all these lines to go back to the order
+without levels.
+
+### Keep a size on certain machines
+
+From v1.6.0, the main machine can have a location too. Under **Your machines**
+set a **Location** on the machines that should run the size, then pin the size
+to it under **Job sizes**. Its jobs wait for a machine at that location, also
+while another machine is idle. While an upgrade is running, the page may show no
+location; the pin still applies.
 
 ### Limit simultaneous jobs of a size
 
@@ -355,6 +383,20 @@ Use Cloudflare R2 for files shared by jobs in the same allowed workflow run.
 **You should see:** **Storage is ready**, then the switch applied. The consumer verifies the exact archive from its producer job.
 
 **If not:** reload after correcting a bad clock, expired form or named bucket error. Stop on a fingerprint mismatch. A presign denial can mean the switch is off or applying, the branch changed, or the job has no permission. Never log the credential or a signed URL.
+
+### Read files from each machine's own disk
+
+From v1.6.0, you can switch on the read cache on the **Storage** page. Jobs then
+read a file that another job uploaded from the disk of their own machine, once
+the machine has it. Choose the disk space on each machine and the job sizes that
+use it. The page names each machine that keeps too little disk free, and what to
+do there. A new machine keeps disk free for it if you add a space and
+`--cache-reserve 100Gi`, with your amount, to the end of its setup command. On
+the main machine, the amount cannot be changed later from the website.
+
+The page also shows how much is stored, counted once an hour. To send no count,
+set `store.usage: false` in the pool file on the main machine and run
+`sudo muster install`.
 
 ### Upload and download with Bash
 
@@ -688,6 +730,36 @@ Use Kubernetes' [non-graceful shutdown procedure](https://kubernetes.io/docs/con
 
 ## Upgrade a joined pool
 
+**Keep all machines on, and don't restart any of them until the upgrade is
+finished.** On the main machine, `sudo muster status` then says
+`Upgrade to vX.Y.Z completed.` An upgrade waits until each machine has room for
+its own steps; it does not stop running jobs for that. On a pool that is full
+of jobs, allow 30 minutes or more per machine. If the main machine loses power
+while another machine is being upgraded,
+[you cannot finish the upgrade yourself yet](#the-main-machine-stopped-while-another-machine-was-being-upgraded).
+
+### From v1.3.1, v1.4.0 or v1.5.0 to v1.6.0
+
+If **Machines** offers v1.6.0, follow the [website steps below](#when-a-website-upgrade-is-offered).
+For a supported pool installed by hand, run `sudo muster upgrade v1.6.0` on the
+main machine. If `cache.budget` is positive, its store read cache must already
+be running. Keep any cache disk reservations unchanged during the upgrade.
+
+- Running GitHub jobs go on. The upgrade ends API jobs and commands started
+  with `muster run`, and says so; start them again afterwards.
+- There is no way back to an older version. Older programs refuse a pool that
+  runs v1.6.0.
+
+When the upgrade is finished and you installed the pool by hand, put the
+[verified v1.6.0 executable](#verify-a-download-by-hand) at your usual `muster`
+path. Then run `sudo muster install` once, check `sudo muster status` and run a
+fresh GitHub job.
+
+To see the [level](#choose-which-jobs-start-first) of a waiting job, the place
+kept free for it and the processor names on the website, run
+`sudo muster link --enable-reads` on the main machine once, read the notice and
+type `yes`. Without it, everything you saw before stays.
+
 ### From v1.1.5 or v1.2.1 to v1.3.1
 
 If **Machines** offers v1.3.1, follow the website steps below. For a supported
@@ -714,11 +786,11 @@ for your own pool file) and run a fresh GitHub job.
 
 ### When a website upgrade is offered
 
-Use the version **Machines** offers your pool. The documented sources are v1.1.2 or v1.1.3 for v1.1.4, v1.1.4 for v1.1.5, and v1.1.5 or v1.2.1 for v1.3.1.
+Use the version **Machines** offers your pool. The documented sources are v1.1.2 or v1.1.3 for v1.1.4, v1.1.4 for v1.1.5, v1.1.5 or v1.2.1 for v1.3.1, and v1.3.1, v1.4.0 or v1.5.0 for v1.6.0.
 
-1. Open **Machines** for your pool and choose **Upgrade**.
+1. Open **Machines** for your pool and choose **Upgrade**. After a release, the button can take up to an hour to appear.
 2. Check the version and machine order, then choose **Start upgrade**.
-3. Muster verifies the release on each machine and updates the main machine, then the workers one at a time. Running GitHub jobs keep going. Allow about a minute per machine when all goes well; new jobs may wait while a machine switches.
+3. Muster verifies the release on each machine and updates the main machine, then the workers one at a time. Running GitHub jobs keep going. Allow about a minute per machine when all goes well, and 30 minutes or more per machine when the pool is full of jobs; new jobs may wait while a machine switches.
 4. The page shows the current step, the machine and the versions it has verified. You can close it at any time and come back. When it shows **Done**, check the versions and run a fresh GitHub job.
 
 If the upgrade stops at a machine and the page offers **Upgrade** again, fix the reason shown and confirm again. Machines already verified at the new version are skipped. If the page says **Interrupted**, follow [upgrade recovery](#recover-an-interrupted-upgrade) instead.
@@ -789,35 +861,61 @@ Use this when the page says **Interrupted** or a by-hand step stops. Do not star
 3. Compare the step, machine and versions with the page. Follow the local recovery instructions for that exact state. For a by-hand upgrade, use **Continue** or **Review the final upgrade step** only if the page offers it for that state.
 4. After by-hand recovery, if you use your own pool file and every machine is serving the target, run `install` once more on the main with the same verified target executable, pool file and install options. This lets Muster report the finished upgrade. Wait for the next current report.
 
-### If the main machine loses power during an upgrade to v1.3.1
+### If the main machine loses power during an upgrade to v1.3.1 or v1.6.0
 
 For a pool installed by hand, start the main machine again and run the same
 command:
 
 ```sh
-sudo muster upgrade v1.3.1
+sudo muster upgrade v1.6.0
 ```
 
 It waits for the machines to come back, checks its own records and continues.
 If the command came from an older version, run it with the
-[verified v1.3.1 program](#verify-a-download-by-hand) instead, in the directory
+[verified v1.6.0 program](#verify-a-download-by-hand) instead, in the directory
 where you verified it:
 
 ```sh
-sudo ./muster upgrade v1.3.1
+sudo ./muster upgrade v1.6.0
 ```
 
-No other options are needed. If Muster cannot prove that continuing is safe, it
-changes nothing and says what is missing. If it reports an interrupted step on
-another machine, it names that machine and stops;
-[get help with redacted status](#watch-the-pool-and-solve-common-problems)
-before you change anything there.
+Use the version you were upgrading to. No other options are needed. This works
+if the main machine stopped during its own part of the upgrade. If Muster cannot
+prove that continuing is safe, it changes nothing and says what is missing.
 
 If you were upgrading a machine with isolated Docker **by hand** with `install`
 or `join --kubeconfig`, not with `upgrade`, wait until that machine and its k3s
 service are back. Then run the same command on it again with the same verified
 target program and its original options. If it asks you to run a command again,
 repeat exactly that one.
+
+### The main machine stopped while another machine was being upgraded
+
+There is no way yet to finish such an upgrade yourself. A later release will
+bring it. It is the same whether only the main machine lost power or was
+restarted, or all machines were off. You recognize it when all machines are back
+and the same `upgrade` command stops:
+
+- In the first 15 minutes it can say
+  `could not confirm withdrawal of the staging order; retry after it expires at`
+  and a time.
+- After that time it says `recover the interrupted worker upgrade on` and the
+  name of the machine.
+- If you have already removed that machine, it says
+  `cannot verify the recorded enrollment for` and its name.
+
+What works until then: new native jobs run on the main machine. Jobs that were
+running on the named machine finish if it stayed on, but it takes no new ones.
+Isolated Docker jobs wait if only that machine can run them.
+
+- Do not remove that machine from the pool, and do not reinstall it or the pool.
+  The upgrade cannot go on without it.
+- Do not run the upgrade again and again. `sudo muster status` says
+  `Run sudo muster upgrade ... again` here, but that does not help.
+
+[Get help](#watch-the-pool-and-solve-common-problems): send the output of
+`sudo muster status`, with private names removed, and the time of the power
+failure.
 
 **You should see:** the expected version on Ready machines. Once the main reports completion, the website can show **Done**.
 
@@ -843,7 +941,7 @@ Use this if you are restoring an original personal App or reconnecting an empty 
 - Use Linux amd64 and machines you control. Keep a pool for your own projects; use a different pool for another owner. Hosted Add does not attach a pool installed by hand. Don't route fork jobs to organization-level Muster runners (including indirect `pull_request_target` and `workflow_run` triggers). Personal public repositories use the explicit opt-in and approval above.
 - Development runs are native commands, not GitHub jobs: no Docker, local environment, workflow setup, persistent workspace or result-file downloads. One run at a time; upload and output total 256 MiB. GitHub jobs get room first. Revoking a bundle prevents new requests; it doesn't stop an existing run. SSH mode does not answer prompts or forward your agent.
 - Files between jobs is not a shared build cache and v1.0 uses R2, not general S3. Ordinary GitHub artifact actions and GitHub caches still work. Deploy is a dedicated protected-repository route, not a general production runner.
-- Eligible website pools on v1.1.5 or v1.2.1 can upgrade to v1.3.1 when **Machines** offers it. For older pools, follow the [version-by-version instructions](#upgrade-a-joined-pool) first. Hosted does not offer v1.1.0 or v1.1.1 as upgrade targets. There is no general in-place upgrade from v0.x or automatic isolated Docker helper rotation on release. A signed release or visible machine is not a compatibility guarantee.
+- Eligible website pools on v1.3.1 or later can upgrade to v1.6.0 when **Machines** offers it. For older pools, follow the [version-by-version instructions](#upgrade-a-joined-pool) first. Hosted does not offer v1.1.0 or v1.1.1 as upgrade targets. There is no general in-place upgrade from v0.x or automatic isolated Docker helper rotation on release. A signed release or visible machine is not a compatibility guarantee.
 
 ## Verify a download by hand
 
@@ -853,6 +951,9 @@ For an existing pool, Hosted can still use the matching installer for a pool on 
 
 ### Supported Hosted installers
 
+- [v1.6.0](https://get.muster.swenor.app/v1.6.0)
+- [v1.5.0](https://get.muster.swenor.app/v1.5.0)
+- [v1.4.0](https://get.muster.swenor.app/v1.4.0)
 - [v1.3.1](https://get.muster.swenor.app/v1.3.1)
 - [v1.2.1](https://get.muster.swenor.app/v1.2.1)
 - [v1.1.5](https://get.muster.swenor.app/v1.1.5)
