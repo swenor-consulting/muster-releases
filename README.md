@@ -328,10 +328,17 @@ Running jobs are never stopped for this, and you don't have to do anything for
 it. API jobs come after all GitHub jobs. A
 **last** job can wait for a long time while others keep coming.
 
-On a pool installed by hand, set `priority: first`, `normal` or `last` on the
-size in `pool.yaml`, or `projectPriority: {my-org: last}` for one organization,
-then run `sudo muster install`. Remove all these lines to go back to the order
-without levels.
+On a pool installed by hand, add `priority: first`, `normal` or `last` to the
+size's line in `pool.yaml`, or `projectPriority: {my-org: last}` to the same line
+for the jobs of one organization in this size:
+
+```yaml
+sizes:
+  4c-16g: {memory: 16Gi, processors: 4, upTo: 8, projectPriority: {my-org: last}}
+```
+
+Then run `sudo muster install`. Remove all these
+settings to go back to the order without levels.
 
 ### Keep a size on certain machines
 
@@ -768,8 +775,9 @@ For a supported pool installed by hand, run `sudo muster upgrade v1.6.0` on the
 main machine. If `cache.budget` is positive, its store read cache must already
 be running. Keep any cache disk reservations unchanged during the upgrade.
 
-- Running GitHub jobs go on. The upgrade ends API jobs and commands started
-  with `muster run`, and says so; start them again afterwards.
+- Running GitHub jobs go on. The upgrade stops API jobs and commands started
+  with `muster run`; start them again afterwards. A stopped API job shows
+  `unknown`.
 - There is no way back to an older version. Older programs refuse a pool that
   runs v1.6.0.
 
