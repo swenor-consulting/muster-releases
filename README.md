@@ -323,7 +323,9 @@ still start before a large one of a higher level.
 As soon as one level is set anywhere, a job that has waited longer than
 5 minutes for processors or memory can also get a place kept free. The pool
 keeps at most one place: for the highest level first, then for the job that has
-waited longest. Smaller jobs can then wait although that machine has some room.
+waited longest. A place that is already kept stays with its job, also when a
+job of a higher level comes. Smaller jobs can then wait although that machine
+has some room.
 Running jobs are never stopped for this, and you don't have to do anything for
 it. API jobs come after all GitHub jobs. A
 **last** job can wait for a long time while others keep coming.
@@ -443,6 +445,8 @@ Use this example in both jobs with `curl`, `jq` and coreutils available. Keep tr
 
 **If not:** HTTP 412 means the file already exists; choose an attempt-specific name in both jobs for a rerun. A failed verification means don't use the archive. Turning access off stops new URLs after apply; old URLs expire and R2 lifecycle rules can expire objects.
 
+<a id="read-through-the-node-local-cache"></a>
+
 ### Read files from each machine's own disk
 
 From v1.6.0, a machine can keep copies of these files on its own disk. A job
@@ -478,11 +482,12 @@ the read cache.
    mv -- build.tar.part build.tar
    ```
 
-**You should see:** the checksum passes. The first job on a machine still reads from your storage; later jobs there read the copy.
+**You should see:** the checksum passes. The first job on a machine still reads from your storage; later jobs there read the copy as long as it is still on the disk.
 
 The **Storage** page also shows how much is stored, counted once an hour. To
-send no count, set `store.usage: false` in the pool file on the main machine and
-run `sudo muster install`.
+send no count, add the line `usage: false` under `store:` in the pool file on
+the main machine and run `sudo muster install`. The count then disappears from
+the page.
 
 ## Deploy runners
 
@@ -754,7 +759,7 @@ Remove workers before the main; use the guided drain for a reachable worker.
 
 **You should see:** the worker is gone from the pool and its local cleanup succeeds; your own firewall rules remain.
 
-**If not:** don't reuse a stale stop instruction. For remaining runtime processes, keep the old agent disabled, reboot as directed and retry local cleanup. For an unreachable host choose **Remove machine**; if it comes back, drain it normally. If you're retiring the main, [uninstall the pool](#uninstall-the-pool) before removing it from Hosted.
+**If not:** don't reuse a stale stop instruction. For remaining runtime processes, keep the old agent disabled, reboot as directed and retry local cleanup. For an unreachable host choose **Remove machine**, but not if [an interrupted upgrade needs that machine](#the-main-machine-stopped-while-another-machine-was-being-upgraded); if it comes back, drain it normally. If you're retiring the main, [uninstall the pool](#uninstall-the-pool) before removing it from Hosted.
 
 #### Non-graceful shutdown steps
 
