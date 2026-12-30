@@ -207,6 +207,37 @@ Use this when you're connecting repositories owned by a GitHub organization.
 
 **If not:** wait for a current check-in. To remove an organization, drain its work, remove only its entries in `scope.organizations` and `githubOrganizationApps` in the active pool file, run `sudo muster install`, then verify registrations are gone before changing the grant in GitHub.
 
+### Use a hand-made organization App
+
+Use this to add an organization in the pool file when the pool page can't connect it: if every connected App was made by hand, or if the pool was linked by hand.
+
+1. In the organization's GitHub settings, create a GitHub App with the organization permission **Self-hosted runners: Read and write** and the repository permission **Actions: Read**. Turn its webhook off. An App you made by hand before can be used again if no other entry in the pool file uses it.
+2. Install the App on the organization. Note its App ID and the installation ID, the number at the end of the installation page's address.
+3. Generate a private key for the App, copy the file to the main machine and store it there. The command replaces a file of the same name, so give each organization's key its own name and check with `sudo ls /etc/muster` that it isn't taken:
+
+   ```sh
+   sudo install -D -m 600 another-org.pem /etc/muster/another-org.pem
+   ```
+
+4. In the active pool file, add the organization to `scope.organizations` and its App to `githubOrganizationApps`. On a pool made on the website the file is `/var/lib/muster-machine-add/pool.yaml`. Keep all other lines, an existing `githubApp` too; if `githubOrganizationApps` is already there, add only the new entry.
+
+   ```yaml
+   scope:
+     organizations: [my-org, another-org]
+   githubOrganizationApps:
+     another-org:
+       id: 123456
+       keyFile: /etc/muster/another-org.pem
+       managedByMuster: false
+       installations: {another-org: 7891011}
+   ```
+
+5. On the main machine, run `sudo muster install`.
+
+**You should see:** the install ends without an error. Then [run a job](#run-your-first-job) from a repository of that organization, with an ordinary native size. The pool page does not list an App made by hand under **Connected GitHub App**.
+
+**If not:** if the install refuses the organization with "no local confirmation", its entry says `managedByMuster: true`. That works only for an App that Muster made and that was confirmed on this machine.
+
 ### Connect personal repositories
 
 Use this to run selected repositories owned by your personal GitHub account.
