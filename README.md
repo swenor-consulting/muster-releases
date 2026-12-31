@@ -945,9 +945,10 @@ is missing.
 
 An upgrade can also stop although the main machine stayed on, for example
 because it was too busy. If the command then says
-`recorded native upgrade: phase=control-agent`, restart the main machine and run
-the same command once more. The restart also stops the jobs that run on the main
-machine at that moment; run those again afterwards.
+`recorded native upgrade: phase=control-agent`, a restart of the main machine
+helps. It can still be running jobs, and a restart stops them: start no new jobs
+and let those on the main machine finish first. Then restart it and run the same
+command once more.
 
 If you were upgrading a machine with isolated Docker **by hand** with `install`
 or `join --kubeconfig`, not with `upgrade`, wait until that machine and its k3s
@@ -997,9 +998,10 @@ this case if the command says one of these, with the name of the main machine:
 - `recover the interrupted artifact signer on`, after the main machine was restarted
 
 There is no way yet to finish such an upgrade yourself; a later release will
-bring it. What works until then: the other machines finish their jobs and keep
-taking new ones. The main machine takes no new ones, also after a restart. Jobs
-that ran on it when it lost power or restarted are lost; run them again.
+bring it. What works until then: the other machines finish their GitHub jobs and
+keep taking those they can run. The main machine takes no new ones, also after a
+restart, so jobs that only it can run wait. Check on GitHub the jobs that
+ran on it when it lost power, and start the failed ones again if that is safe.
 **If it is the only machine of the pool, no new jobs run until then.**
 
 - Do not reinstall the pool, and do not remove machines from it.
