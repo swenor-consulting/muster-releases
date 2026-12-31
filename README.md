@@ -939,8 +939,15 @@ sudo ./muster upgrade vX.Y.Z
 
 Replace `vX.Y.Z` with the version you were upgrading to. No other options are
 needed. This works if the main machine stopped during its own part of the
-upgrade. If Muster cannot prove that continuing is safe, it changes nothing and
-says what is missing.
+upgrade, except in [one step of a pool with storage](#the-main-machine-stopped-while-it-restarted-the-signer).
+If Muster cannot prove that continuing is safe, it changes nothing and says what
+is missing.
+
+An upgrade can also stop although the main machine stayed on, for example
+because it was too busy. If the command then says
+`recorded native upgrade: phase=control-agent`, restart the main machine and run
+the same command once more. The restart ends the jobs that run on the main
+machine, so let them finish first.
 
 If you were upgrading a machine with isolated Docker **by hand** with `install`
 or `join --kubeconfig`, not with `upgrade`, wait until that machine and its k3s
@@ -974,6 +981,33 @@ Isolated Docker jobs wait if only that machine can run them.
 [Get help](#watch-the-pool-and-solve-common-problems): send the output of
 `sudo muster status`, with private names removed, and the time of the power
 failure.
+
+### The main machine stopped while it restarted the signer
+
+This concerns only a pool with [storage](#set-up-storage-and-pass-a-file-between-jobs).
+Near the end of an upgrade, after all other machines, the main machine restarts
+the signer, the program that signs stored files. If the main machine loses power
+just then, or hardly answers for about ten seconds, an upgrade to v1.6.0 or
+older can stop for good.
+
+First turn all machines on and run the same `upgrade` command once more. It is
+this case if the command says one of these, with the name of the main machine:
+
+- `recorded native upgrade: phase=artifact-signer`
+- `recover the interrupted artifact signer on`, after the main machine was restarted
+
+There is no way yet to finish such an upgrade yourself; a later release will
+bring it. What works until then: running jobs finish, and the other machines keep
+taking jobs. The main machine takes no new ones, also after a restart. **If it
+is the only machine of the pool, no new jobs run until then.**
+
+- Do not reinstall the pool, and do not remove machines from it.
+- Do not run the upgrade again and again. `sudo muster status` can say
+  ``Run `sudo muster upgrade v1.6.0` again`` here, but that does not help.
+
+[Get help](#watch-the-pool-and-solve-common-problems): send the output of
+`sudo muster status`, with private names removed, and the time at which the
+upgrade stopped.
 
 **You should see:** the expected version on Ready machines. Once the main reports completion, the website can show **Done**.
 
