@@ -1119,7 +1119,12 @@ Whoever has the lost machine also has the keys on it. If it is broken and nobody
    It starts to use the new key and then names the old one. Delete that one at GitHub.
 2. Storage: make a new key at your storage provider and delete the old one there. Then give the new one to the
    pool on its **Storage** page in Hosted.
-3. The pool's own key for Hosted cannot be changed yet. Somebody who has it can pretend to be this pool there and read what
+3. Runner proof, if the pool has it: with its key somebody can sign false statements in the name of your pool. To get a new key,
+   switch off every repository on the **Runner proof** page and wait until the page says off. Then run
+   `sudo rm /var/lib/muster-machine-add/site-runner-attestation.pem` on the main machine, and switch the repositories on
+   again. Replace the public key in every project that checks the statements. Statements signed before no longer count there.
+   If your pool file names the key itself (`store.runnerAttestation.keyFile`), put a new key into that file and run the install again.
+4. The pool's own key for Hosted cannot be changed yet. Somebody who has it can pretend to be this pool there and read what
    Hosted sends to it, such as the jobs of an API key. If that matters to you, set up a new pool.
 
 **You should see:** the page says that no old GitHub key works any more. That can take an hour.
