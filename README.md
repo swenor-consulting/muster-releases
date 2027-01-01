@@ -1,6 +1,6 @@
 # Muster releases
 
-Muster runs GitHub Actions on a pool of Linux machines you own. Start with one main machine; add workers when you need more room. This guide covers pool setup and API jobs in v1.6.0.
+Muster runs GitHub Actions on a pool of Linux machines you own. Start with one main machine; add workers when you need more room. This guide covers pool setup and API jobs in v1.7.0.
 
 ## Contents
 
@@ -106,10 +106,10 @@ Run this on the machine you intend to add, not on your laptop or the current mai
 2. Choose **Copy command**.
 3. On the machine, sign in as your normal user and use a directory only you can write.
 4. If jobs should later [read files from each machine's own disk](#read-files-from-each-machines-own-disk), add its option to the command now. On the main machine this cannot be done later.
-5. Check the command's shape before pasting. For a new pool, Hosted offers v1.6.0. Use the exact version on the page and its actual key; `<KEY>` is a placeholder:
+5. Check the command's shape before pasting. For a new pool, Hosted offers v1.7.0. Use the exact version on the page and its actual key; `<KEY>` is a placeholder:
 
    ```sh
-   curl -fsSL https://get.muster.swenor.app/v1.6.0 | sh -s -- <KEY>
+   curl -fsSL https://get.muster.swenor.app/v1.7.0 | sh -s -- <KEY>
    ```
 
 6. Run the exact command once. The version has three decimal components and the official URL has no query or fragment. The value after `--` is 32 characters of `A–Z` or `2–7`. The site's copied command uses `curl -L`; to require a direct 200 without redirects, [use the saved-file procedure](#download-and-inspect-the-installer) instead.
@@ -131,6 +131,16 @@ Use the executable which installed the pool or joined the machine for further ad
 **You should see:** the same version as **Muster version** in the current Hosted report. `version` is sufficient. If you later need to reconcile the main, ordinary `sudo muster install` uses the saved inputs and prints the recorded pool file.
 
 **If not:** stop before maintenance. Setup leaves an existing executable it does not own alone; a new download or an unrelated `muster` on PATH does not administer the running pool.
+
+### Repeat an install that was refused or stopped
+
+From v1.7.0, if `sudo muster install` refuses something in your pool file, or stops halfway because of a power failure, correct the file if needed and run the short command again:
+
+```sh
+sudo muster install
+```
+
+It goes on with the pool file and options of that install and prints the path of the file it uses. If the refused install had not yet begun to apply its settings, it uses those of the last finished install. Run it with the version that is installed: another version changes nothing and prints the full command for it.
 
 ### Continue an interrupted Hosted setup
 
@@ -206,7 +216,28 @@ Use this when you're connecting repositories owned by a GitHub organization.
 
 **You should see:** **Waiting for you to finish setup on GitHub** while pending, then **Connected GitHub App** with the correct organization. An additional organization needs the local confirmation.
 
-**If not:** wait for a current check-in. To remove an organization, drain its work, remove only its entries in `scope.organizations` and `githubOrganizationApps` in the active pool file, run `sudo muster install`, then verify registrations are gone before changing the grant in GitHub.
+**If not:** wait for a current check-in.
+
+### Remove a GitHub organization
+
+From v1.7.0, you can remove an organization from a running pool on the website. The pool must have been added on the website, and only its owner sees the button.
+
+1. Open the pool page and choose **Remove organization** next to the organization.
+2. Read the list: it names what goes, such as its deploy runners, levels and storage settings, and what stays, such as its stored files. Then confirm.
+3. Wait until the page says that the organization was removed. Within about a minute no new job of it starts, and running jobs finish first. Jobs of other organizations go on.
+4. Only then delete its App at GitHub, and only if nothing else uses it: an App can also serve an organization that stays.
+
+**You should see:** the organization is gone from the pool page.
+
+**If not:**
+
+- **A job runs longer than 30 minutes:** the removal is undone and the organization stays. The page names the job size and the machine. Let the job finish, then remove the organization again.
+- **The website refuses:** the page says why, for example because it is the last organization of the pool, or because a machine with one of its runners is switched off. Turn that machine on or remove it first.
+- **The App at GitHub is already gone:** the removal still works. It waits for the last job and is not undone. GitHub may list its job sizes as offline for some time; they do nothing.
+
+To do it by hand, or in a pool that was linked by hand, remove the organization from `scope.organizations`, its entry from `githubOrganizationApps` and every other line of the active pool file that names it. Then run `sudo muster install`. This does not wait for running jobs and can stop with an error while one runs; run it again when they have finished.
+
+To connect the organization again, it needs a new App: use [Add GitHub organization](#add-github-organization). An [App made by hand](#use-a-hand-made-organization-app) can be used again.
 
 ### Use a hand-made organization App
 
@@ -719,6 +750,20 @@ Use Hosted for a current view, or check locally when contact is stale.
 
 **If not:** before assignment check GitHub's queue and App scope; after assignment check the exact size, storage, machine, location and available capacity. Ask the person who invited you to Muster, or [open an issue in this repository](https://github.com/swenor-consulting/muster-releases/issues/new) with versions, affected machine and redacted status. Never post keys, access files or links from setup.
 
+### A machine ran out of memory
+
+From v1.7.0, if the jobs on a machine together use more memory than it has, Muster tells you for the next 24 hours: under **Problems** on the website and with `sudo muster status` on the main machine. It names the machine, the time, how many runners were ended and which job sizes ran there. The job of an ended runner fails.
+
+Choose one of these, then start the failed jobs again:
+
+- Give the job size that needs it more memory. `sudo muster status` shows how much a job of each size used.
+- Run fewer jobs at once on that machine.
+- If the message names **Host RAM reserve** or `--keep-memory`, that machine can also keep more memory for its own system.
+
+A job that only reaches the limit of its own size is not reported here.
+
+### GitHub refuses the App
+
 If **Problems** says GitHub refuses the pool's App, check the named organization or account. Choose **Connect GitHub again** if GitHub no longer accepts the App. If the installation is suspended, lift the suspension on GitHub. If permissions are missing, accept the required permissions on GitHub. New jobs for that account wait until access works again.
 
 ## Pause, resume or take out a machine
@@ -740,7 +785,8 @@ off from the pool. When it is back, it gets the changes and then takes jobs agai
 by itself. An organization can only be taken out completely once the worker is
 back if a job of that organization was still on it: `sudo muster install` then
 stops while it deletes the namespace. Run the same command again when the worker
-is back. An upgrade needs every machine.
+is back. An upgrade needs every machine; one that is broken for good
+[can be removed](#recover-an-interrupted-upgrade).
 
 ### Remove a machine added from Hosted Muster
 
@@ -761,7 +807,7 @@ Remove workers before the main; use the guided drain for a reachable worker.
 
 **You should see:** the worker is gone from the pool and its local cleanup succeeds; your own firewall rules remain.
 
-**If not:** don't reuse a stale stop instruction. For remaining runtime processes, keep the old agent disabled, reboot as directed and retry local cleanup. For an unreachable host choose **Remove machine**, but not if [an interrupted upgrade needs that machine](#the-main-machine-stopped-while-another-machine-was-being-upgraded); if it comes back, drain it normally. If you're retiring the main, [uninstall the pool](#uninstall-the-pool) before removing it from Hosted.
+**If not:** don't reuse a stale stop instruction. For remaining runtime processes, keep the old agent disabled, reboot as directed and retry local cleanup. For an unreachable host choose **Remove machine**; if an upgrade stopped at that machine, read [what to do first](#recover-an-interrupted-upgrade). If it comes back, drain it normally. If you're retiring the main, [uninstall the pool](#uninstall-the-pool) before removing it from Hosted.
 
 #### Non-graceful shutdown steps
 
@@ -787,14 +833,14 @@ Use Kubernetes' [non-graceful shutdown procedure](https://kubernetes.io/docs/con
 finished.** On the main machine, `sudo muster status` then says
 `Upgrade to vX.Y.Z completed.` An upgrade waits until each machine has room for
 its own steps; it does not stop running jobs for that. On a pool that is full
-of jobs, allow 30 minutes or more per machine. If the main machine loses power
-while another machine is being upgraded,
-[you cannot finish the upgrade yourself yet](#the-main-machine-stopped-while-another-machine-was-being-upgraded).
+of jobs, allow 30 minutes or more per machine. If a machine loses power during
+the upgrade, turn it on again and
+[finish the upgrade](#recover-an-interrupted-upgrade).
 
-### From v1.3.1, v1.4.0 or v1.5.0 to v1.6.0
+### From v1.3.1, v1.4.0, v1.5.0 or v1.6.0 to v1.7.0
 
-If **Machines** offers v1.6.0, follow the [website steps below](#when-a-website-upgrade-is-offered).
-For a supported pool installed by hand, run `sudo muster upgrade v1.6.0` on the
+If **Machines** offers v1.7.0, follow the [website steps below](#when-a-website-upgrade-is-offered).
+For a supported pool installed by hand, run `sudo muster upgrade v1.7.0` on the
 main machine. If `cache.budget` is positive, its store read cache must already
 be running. Keep any cache disk reservations unchanged during the upgrade.
 
@@ -802,10 +848,10 @@ be running. Keep any cache disk reservations unchanged during the upgrade.
   with `muster run`; start them again afterwards. A stopped API job shows
   `unknown`.
 - There is no way back to an older version. Older programs refuse a pool that
-  runs v1.6.0.
+  runs v1.7.0.
 
 When the upgrade is finished and you installed the pool by hand, put the
-[verified v1.6.0 executable](#verify-a-download-by-hand) at your usual `muster`
+[verified v1.7.0 executable](#verify-a-download-by-hand) at your usual `muster`
 path. Then run `sudo muster install` once, check `sudo muster status` and run a
 fresh GitHub job.
 
@@ -816,11 +862,11 @@ type `yes`. Without it, everything you saw before stays.
 
 ### From v1.1.5 or v1.2.1 to v1.3.1
 
-The website offers only the newest version, and v1.6.0 cannot be reached in one
+The website offers only the newest version, and v1.7.0 cannot be reached in one
 step from here. So run `sudo muster upgrade v1.3.1` on the main machine first,
 also on a pool set up on the website. When `sudo muster status` says
 `Upgrade to v1.3.1 completed.`, go on
-[to v1.6.0](#from-v131-v140-or-v150-to-v160). If you installed by hand, the
+[to v1.7.0](#from-v131-v140-v150-or-v160-to-v170). If you installed by hand, the
 older program needs your pool file for this: `sudo muster status --config FILE`.
 If `cache.budget` is positive, its store read cache must already be running.
 Keep any cache disk reservations unchanged during the upgrade.
@@ -844,7 +890,7 @@ for your own pool file) and run a fresh GitHub job.
 
 ### When a website upgrade is offered
 
-Use the version **Machines** offers your pool. The documented sources are v1.1.2 or v1.1.3 for v1.1.4, v1.1.4 for v1.1.5, v1.1.5 or v1.2.1 for v1.3.1, and v1.3.1, v1.4.0 or v1.5.0 for v1.6.0.
+Use the version **Machines** offers your pool. The documented sources are v1.1.2 or v1.1.3 for v1.1.4, v1.1.4 for v1.1.5, v1.1.5 or v1.2.1 for v1.3.1, and v1.3.1, v1.4.0, v1.5.0 or v1.6.0 for v1.7.0.
 
 1. Open **Machines** for your pool and choose **Upgrade**. After a release, the button can take up to an hour to appear.
 2. Check the version and machine order, then choose **Start upgrade**.
@@ -912,107 +958,66 @@ Use the offline path only when the original App or grant cannot be restored and 
 
 ## Recover an interrupted upgrade
 
-Use this when the page says **Interrupted** or a by-hand step stops. Do not start another upgrade just to clear it.
+Use this after a power failure or a restart during an upgrade, or when the page says **Upgrade interrupted**. If the pool still runs v1.6.0 or older, start with [the section for it](#if-the-pool-still-runs-v160-or-older).
+
+1. Turn on every machine of the pool.
+2. On the website, choose **Finish upgrade**. Or run the same command once more on the main machine:
+
+   ```sh
+   sudo muster upgrade vX.Y.Z
+   ```
+
+   Replace `vX.Y.Z` with the version you were upgrading to. No other options are needed.
+3. Follow it with `sudo muster status`.
+
+This finishes the upgrade, whether the main machine, another machine or all of them lost power. Jobs on machines that stayed on keep running. If another machine restarts while the main machine stays on, the upgrade names it and stops: run the command once more when it is back.
+
+- **A machine is still off:** Muster names it and waits 5 minutes. Turn it on, then run the command again.
+- **A machine is broken for good:** keep it off. The command above waits 5 minutes for it and then prints the command that removes it. Run that one, then the same upgrade command again. If it says the machine must have been away for at least 5 minutes, try again after a minute. If a job was running on it, the command prints one more command for that; run it and try again after a minute.
+- **Muster names a time:** a machine may still be loading the new version. The upgrade waits for that, at most 15 minutes. You don't have to do anything.
+- **A newer version is out:** ask for that one. Muster first finishes the interrupted version (step 1 of 2), then goes on to the newer one by itself (step 2 of 2). Keep all machines on until both are done.
+
+**You should see:** `Upgrade to vX.Y.Z completed.` in `sudo muster status`, and **Done** on the website.
+
+**If not:** Muster changed nothing on the machine it names and says what is different, for example another disk. [Get help](#watch-the-pool-and-solve-common-problems) with the output of `sudo muster status`, with private names removed.
+
+<a id="the-main-machine-stopped-while-another-machine-was-being-upgraded"></a>
+<a id="the-main-machine-stopped-while-it-restarted-the-signer"></a>
+
+### If the pool still runs v1.6.0 or older
+
+Use this if an upgrade stopped and the page shows two commands instead of a button, or if the installed program cannot go on. It then says for example `recover the interrupted worker upgrade on` or `recover the interrupted artifact signer on` and the name of a machine. The installed program of v1.6.0 and older can only go on if the power failed during the main machine's own part; the program of v1.7.0 can finish the upgrade.
+
+1. Turn on every machine of the pool. **Is a machine broken for good, and is it the only one for isolated Docker?** Then [get help](#watch-the-pool-and-solve-common-problems) before you remove it. An upgrade to v1.6.0 or older cannot be finished without such a machine, and a new one cannot be added in the middle. The pool still runs jobs that do not need isolated Docker.
+2. On the main machine, run:
+
+   ```sh
+   sudo rm -f ./muster-v1.7.0 && sudo muster release fetch v1.7.0 --output ./muster-v1.7.0
+   sudo ./muster-v1.7.0 upgrade v1.7.0
+   ```
+
+   The first command gets a fresh copy and checks its signature. If it says that the release is not newer, v1.7.0 is already installed: then run only `sudo muster upgrade v1.7.0`.
+3. Follow it with `sudo muster status`. The pool first finishes the version it was on its way to, then goes on to v1.7.0.
+
+**If the upgrade stopped with** `cannot change artifact signer inputs or ingress rules`**:** Ubuntu had updated the system's certificate list. v1.6.0 and older cannot go on then; the two commands above can. If `sudo muster status` says that the last install did not finish, first run `sudo muster install` once with the program that is still installed, your pool file and its original options. Then run the second command again.
+
+**If a machine is broken for good and says** `unfinished runner Pod`**:** v1.6.0 and older do not print the command for it. It is the one under [non-graceful shutdown](#non-graceful-shutdown-steps). Use it only for a machine that is switched off and stays off.
+
+When `sudo muster status` says that the upgrade to v1.7.0 is completed, run `sudo muster version`. If it still shows the old version, the pool was set up by hand; put the new program in its place once:
+
+```sh
+sudo install -m 0755 ./muster-v1.7.0 /usr/local/bin/muster
+```
+
+### Continue an upgrade made by hand with install and join
+
+This is only for an upgrade that you made step by step with `install` and `join --kubeconfig`, as [from v1.0.x to v1.1.4](#from-v10x-to-v114-upgrade-by-hand).
 
 1. Keep both versions of the executable, the active pool file, worker settings and recorded phase.
 2. On the main, check [local status](#watch-the-pool-and-solve-common-problems) with the serving executable. Make sure the old upgrade process is no longer running. A recorded step does not prove it has exited.
-3. Compare the step, machine and versions with the page. Follow the local recovery instructions for that exact state. For a by-hand upgrade, use **Continue** or **Review the final upgrade step** only if the page offers it for that state.
-4. After by-hand recovery, if you use your own pool file and every machine is serving the target, run `install` once more on the main with the same verified target executable, pool file and install options. This lets Muster report the finished upgrade. Wait for the next current report.
-
-### If the main machine loses power during an upgrade to v1.3.1 or v1.6.0
-
-For a pool installed by hand, start the main machine again and run the same
-command:
-
-```sh
-sudo muster upgrade vX.Y.Z
-```
-
-It waits for the machines to come back, checks its own records and continues.
-If the command came from an older version, run it with the
-[verified program of that version](#verify-a-download-by-hand) instead, in the directory
-where you verified it:
-
-```sh
-sudo ./muster upgrade vX.Y.Z
-```
-
-Replace `vX.Y.Z` with the version you were upgrading to. No other options are
-needed. This works if the main machine stopped during its own part of the
-upgrade, except in [one step of a pool with storage](#the-main-machine-stopped-while-it-restarted-the-signer).
-If Muster cannot prove that continuing is safe, it changes nothing and says what
-is missing.
-
-An upgrade can also stop although the main machine stayed on, for example
-because it was too busy. If the command then says
-`recorded native upgrade: phase=control-agent`, a restart of the main machine
-helps. It can still be running jobs, and a restart stops them: start no new jobs
-and let those on the main machine finish first. Then restart it and run the same
-command once more.
-
-If you were upgrading a machine with isolated Docker **by hand** with `install`
-or `join --kubeconfig`, not with `upgrade`, wait until that machine and its k3s
-service are back. Then run the same command on it again with the same verified
-target program and its original options. If it asks you to run a command again,
-repeat exactly that one.
-
-### The main machine stopped while another machine was being upgraded
-
-Turn all machines on and run the same `upgrade` command once more. If it says
-`run the same upgrade command again after` and a time, or
-`retry after it expires at` and a time, wait until then and run it once more.
-It can then go on by itself.
-
-If it now says `recover the interrupted worker upgrade on` and the name of a
-machine, that machine was already in the middle of its own step. There is no way
-yet to finish such an upgrade yourself; a later release will bring it. It is the
-same whether only the main machine stopped or all machines were off. If you have
-already removed that machine, the command says
-`cannot verify the recorded enrollment for` and its name instead.
-
-What works until then: new native jobs run on the main machine. Jobs that were
-running on the named machine finish if it stayed on, but it takes no new ones.
-Isolated Docker jobs wait if only that machine can run them.
-
-- Do not remove that machine from the pool, and do not reinstall it or the pool.
-  The upgrade cannot go on without it.
-- Do not run the upgrade again and again. `sudo muster status` says
-  `Run sudo muster upgrade ... again` here, but that does not help.
-
-[Get help](#watch-the-pool-and-solve-common-problems): send the output of
-`sudo muster status`, with private names removed, and the time of the power
-failure.
-
-### The main machine stopped while it restarted the signer
-
-This concerns only a pool with [storage](#set-up-storage-and-pass-a-file-between-jobs).
-Near the end of an upgrade, after all other machines, the main machine restarts
-the signer, the program that signs stored files. If the main machine loses power
-just then, or hardly answers for about ten seconds, an upgrade to v1.6.0 or
-older can stop for good.
-
-First turn all machines on and run the same `upgrade` command once more. It is
-this case if the command says one of these, with the name of the main machine:
-
-- `recorded native upgrade: phase=artifact-signer`
-- `recover the interrupted artifact signer on`, after the main machine was restarted
-
-There is no way yet to finish such an upgrade yourself; a later release will
-bring it. What works until then: the other machines finish their GitHub jobs and
-keep taking those they can run. The main machine takes no new ones, also after a
-restart, so jobs that only it can run wait. Check on GitHub the jobs that
-ran on it when it lost power, and start the failed ones again if that is safe.
-**If it is the only machine of the pool, no new jobs run until then.**
-
-- Do not reinstall the pool, and do not remove machines from it.
-- Do not run the upgrade again and again. `sudo muster status` can say
-  ``Run `sudo muster upgrade v1.6.0` again`` here, but that does not help.
-
-[Get help](#watch-the-pool-and-solve-common-problems): send the output of
-`sudo muster status`, with private names removed, and the time at which the
-upgrade stopped.
-
-**You should see:** the expected version on Ready machines. Once the main reports completion, the website can show **Done**.
+3. If a machine with isolated Docker lost power, wait until that machine and its k3s service are back. Then run the same command on it again with the same verified target program and its original options. If it asks you to run a command again, repeat exactly that one.
+4. For other states, use **Continue** or **Review the final upgrade step** only if the page offers it.
+5. If you use your own pool file and every machine is serving the target, run `install` once more on the main with the same verified target executable, pool file and install options. This lets Muster report the finished upgrade.
 
 **If not:** stop and [get help with redacted status](#watch-the-pool-and-solve-common-problems) if status only links back here, the old process may still be running, the API is offline or the instructions do not match. Don't clear the recorded step, run an older `install` or `join`, reuse a temporary credential or change membership to bypass a refusal.
 
@@ -1036,7 +1041,7 @@ Use this if you are restoring an original personal App or reconnecting an empty 
 - Use Linux amd64 and machines you control. Keep a pool for your own projects; use a different pool for another owner. Hosted Add does not attach a pool installed by hand. Don't route fork jobs to organization-level Muster runners (including indirect `pull_request_target` and `workflow_run` triggers). Personal public repositories use the explicit opt-in and approval above.
 - Development runs are native commands, not GitHub jobs: no Docker, local environment, workflow setup, persistent workspace or result-file downloads. One run at a time; upload and output total 256 MiB. GitHub jobs get room first. Revoking a bundle prevents new requests; it doesn't stop an existing run. SSH mode does not answer prompts or forward your agent.
 - Files between jobs is not a shared build cache and v1.0 uses R2, not general S3. Ordinary GitHub artifact actions and GitHub caches still work. Deploy is a dedicated protected-repository route, not a general production runner.
-- Eligible website pools on v1.3.1 or later can upgrade to v1.6.0 when **Machines** offers it. For older pools, follow the [version-by-version instructions](#upgrade-a-joined-pool) first. Hosted does not offer v1.1.0 or v1.1.1 as upgrade targets. There is no general in-place upgrade from v0.x or automatic isolated Docker helper rotation on release. A signed release or visible machine is not a compatibility guarantee.
+- Eligible website pools on v1.3.1 or later can upgrade to v1.7.0 when **Machines** offers it. For older pools, follow the [version-by-version instructions](#upgrade-a-joined-pool) first. Hosted does not offer v1.1.0 or v1.1.1 as upgrade targets. There is no general in-place upgrade from v0.x or automatic isolated Docker helper rotation on release. A signed release or visible machine is not a compatibility guarantee.
 
 ## Verify a download by hand
 
@@ -1046,6 +1051,7 @@ For an existing pool, Hosted can still use the matching installer for a pool on 
 
 ### Supported Hosted installers
 
+- [v1.7.0](https://get.muster.swenor.app/v1.7.0)
 - [v1.6.0](https://get.muster.swenor.app/v1.6.0)
 - [v1.5.0](https://get.muster.swenor.app/v1.5.0)
 - [v1.4.0](https://get.muster.swenor.app/v1.4.0)
