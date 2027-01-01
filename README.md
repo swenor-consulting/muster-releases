@@ -1040,7 +1040,8 @@ first installation, from `store` in its pool file.
 
 **You should see:** within an hour, **Last good backup** with a time on the pool's page in Hosted.
 
-**If not:** the page says why there is none. `sudo muster status` on the main machine says more.
+**If not:** the page says why there is none. `sudo muster status` on the main machine says more. On v1.7.0 a pool with a
+very large job history can say that there is not enough free memory; the next version needs far less.
 
 From then on the main machine saves an encrypted backup in your own storage each day, and within
 an hour after you change settings. Nobody can read it without the recovery text. We cannot either,
@@ -1117,10 +1118,11 @@ Whoever has the lost machine also has the keys on it. If it is broken and nobody
    ```
 
    It starts to use the new key and then names the old one. Delete that one at GitHub.
-2. Storage: make a new key at your storage provider and delete the old one there. Then give the new one to the
-   pool on its **Storage** page in Hosted.
+2. Storage: make a new key at your storage provider and give it to the pool on its **Storage** page in Hosted. On a pool
+   installed by hand, put it into the file that `store.credentialsFile` in your pool file names, and run the install again.
+   Then delete the old key at the provider.
 3. Runner proof, if the pool has it: with its key somebody can sign false statements in the name of your pool. To get a new key,
-   switch off every repository on the **Runner proof** page and wait until the page says off. Then run
+   switch off every repository on the **Runner proof** page (site changes must be on) and wait until the page says off. Then run
    `sudo rm /var/lib/muster-machine-add/site-runner-attestation.pem` on the main machine, and switch the repositories on
    again. Replace the public key in every project that checks the statements. Statements signed before no longer count there.
    If your pool file names the key itself (`store.runnerAttestation.keyFile`), put a new key into that file and run the install again.
