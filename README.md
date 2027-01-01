@@ -1072,7 +1072,7 @@ every machine; changes of the settings and job history since the backup; the pas
 4. Run the command on the new machine. The page says until when it works. On that machine it asks for the recovery text and the
    storage key. Never enter them in Hosted.
 5. Check the time of the backup, then type the name of the lost machine to confirm. Nothing is changed before.
-6. Leave the other machines on. You run nothing on them.
+6. Leave the other machines on. You run nothing on them. From here it takes five to ten minutes.
 
 **You should see:** **The pool is back.** in the terminal, and every step on the page with a time. The next job runs.
 
