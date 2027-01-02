@@ -136,6 +136,8 @@ Use the executable which installed the pool or joined the machine for further ad
 
 **Is it the first install of a pool with a `store`, and did it stop halfway?** Then don't repeat it: [get help](#watch-the-pool-and-solve-common-problems) first.
 
+**Did you give that install a new file with `--config`, or another new option such as `--site`?** Then correct what it refused and run its full original command again, not the short one below.
+
 In all other cases, from v1.7.0, if `sudo muster install` refuses something in your pool file, or stops halfway because of a power failure, correct the file if needed and run the short command again:
 
 ```sh
@@ -144,7 +146,7 @@ sudo muster install
 
 It goes on with the pool file and options of that install and prints the path of the file it uses. If the refused install had not yet begun to apply its settings, it uses those of the last finished install. Run it with the version that is installed: another version changes nothing and prints the full command for it.
 
-**If not:** if the printed path is not the file you corrected, or if you had also changed an option such as `--site`, run your original command again with its `--config` and its other options. If the very first install of the pool stopped and the short command has nothing to go on with, run the original command again with the same program file. For a machine added on the website, use [the next section](#continue-an-interrupted-hosted-setup).
+**If not:** if the printed path is not the file you corrected, run your original command again with its `--config` and its other options. If the very first install of the pool stopped and the short command has nothing to go on with, run the original command again with the same program file. For a machine added on the website, use [the next section](#continue-an-interrupted-hosted-setup).
 
 ### Continue an interrupted Hosted setup
 
@@ -239,7 +241,7 @@ From v1.7.0, you can remove an organization from a running pool on the website. 
 - **The website refuses:** the page says why, for example because it is the last organization of the pool, or because a machine with one of its runners is switched off. Turn that machine on or remove it first.
 - **The App at GitHub is already gone:** the removal still works. It waits for the last job and is not undone. Only a job size made with a version before v1.0.0, or one whose first install was cut off, still needs its App: the removal cannot finish without it. GitHub may list its job sizes as offline for some time; they do nothing.
 
-To do it by hand, or in a pool that was linked by hand, remove the organization from `scope.organizations`, its entry from `githubOrganizationApps` and its name or entry everywhere else in the active pool file. Keep the rest of such a line: a job size that names the organization, for example in `projectPriority`, can also serve the others. Muster refuses blocks that are left empty or unused, so delete a whole `projectPriority`, `githubOrganizationApps` or `githubApp` block if it is then for no other organization or repository. Then run `sudo muster install`. This does not wait for running jobs and can stop with an error while one runs; run it again when they have finished. Only when it has ended without an error and GitHub no longer lists the organization's runners of this pool, uninstall the App from it, if no other pool or program uses the App there. Delete the App only if nothing at all uses it: it can also serve an organization that stays.
+To do it by hand, or in a pool that was linked by hand, change the active pool file until it no longer names the organization. Keep a job size that other organizations use too. If a job size has `deploy` for one of the organization's repositories, delete that whole job size. Then run `sudo muster install`. It checks the file first; if it refuses a block that is now empty or unused, delete that block and run it again. The command does not wait for running jobs and can stop with an error while one runs; run it again when they have finished. Only when it has ended without an error and GitHub no longer lists the organization's runners of this pool, uninstall the App from it, if no other pool or program uses the App there. Delete the App only if nothing at all uses it: it can also serve an organization that stays.
 
 To connect the organization again, it needs a new App: use [Add GitHub organization](#add-github-organization). The website can do this only while an organization with an App made by Muster is left in the pool. Otherwise [add it by hand](#use-a-hand-made-organization-app); an App you made by hand can be used again.
 
@@ -993,11 +995,13 @@ This works whether the main machine, another machine or all of them lost power. 
 
 Use this if an upgrade to v1.3.1 or newer stopped and the pool still runs v1.6.0 or older. For an upgrade to an older version than v1.3.1, [get help](#watch-the-pool-and-solve-common-problems).
 
+**Is a machine broken for good, is it the only one for isolated Docker, and does the pool have Docker job sizes?** Then [get help](#watch-the-pool-and-solve-common-problems) before you remove it. An upgrade to v1.6.0 or older cannot be finished in such a pool without that machine, and a new one cannot be added in the middle. The pool still runs jobs that do not need isolated Docker.
+
 First turn on every machine of the pool and wait until `sudo muster status` answers on the main machine. Then run the same `upgrade` command once more, or press the button if the page shows one. That is enough if the power failed during the main machine's own part. If an older program than that version refuses, run the command with the [verified program of that version](#verify-a-download-by-hand) instead, for example `sudo ./muster upgrade v1.6.0` in the directory where you verified it. If it prints a command that removes a broken machine, run that one with the same verified program too. If the command names a time, wait until then and run it again. If it says `recorded native upgrade: phase=control-agent`, let the jobs on the main machine finish, restart it and run the command again.
 
 The program of v1.6.0 and older cannot go on alone if the power failed during the part of another machine, or while the main machine restarted the program that signs stored files. Then the page shows two commands, or the program says for example `recover the interrupted worker upgrade on` or `recover the interrupted artifact signer on` and the name of a machine, or `recorded native upgrade: phase=artifact-signer`. In these cases go on with the program of v1.7.0:
 
-1. Leave every machine on. Do not remove a machine that can still be switched on, and do not reinstall the pool. **Is a machine broken for good, is it the only one for isolated Docker, and does the pool have Docker job sizes?** Then [get help](#watch-the-pool-and-solve-common-problems) before you remove it. An upgrade to v1.6.0 or older cannot be finished in such a pool without that machine, and a new one cannot be added in the middle. The pool still runs jobs that do not need isolated Docker.
+1. Leave every machine on. Do not remove a machine that can still be switched on, and do not reinstall the pool.
 2. On the main machine, in your own home directory, get a fresh copy of v1.7.0. The command checks its signature:
 
    ```sh
