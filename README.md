@@ -144,7 +144,7 @@ sudo muster install
 
 It goes on with the pool file and options of that install and prints the path of the file it uses. If the refused install had not yet begun to apply its settings, it uses those of the last finished install. Run it with the version that is installed: another version changes nothing and prints the full command for it.
 
-**If not:** if the printed path is not the file you corrected, run your original command again with its `--config` and its other options. If the very first install of the pool stopped and the short command has nothing to go on with, run the original command again with the same program file. For a machine added on the website, use [the next section](#continue-an-interrupted-hosted-setup).
+**If not:** if the printed path is not the file you corrected, or if you had also changed an option such as `--site`, run your original command again with its `--config` and its other options. If the very first install of the pool stopped and the short command has nothing to go on with, run the original command again with the same program file. For a machine added on the website, use [the next section](#continue-an-interrupted-hosted-setup).
 
 ### Continue an interrupted Hosted setup
 
@@ -239,7 +239,7 @@ From v1.7.0, you can remove an organization from a running pool on the website. 
 - **The website refuses:** the page says why, for example because it is the last organization of the pool, or because a machine with one of its runners is switched off. Turn that machine on or remove it first.
 - **The App at GitHub is already gone:** the removal still works. It waits for the last job and is not undone. Only a job size made with a version before v1.0.0, or one whose first install was cut off, still needs its App: the removal cannot finish without it. GitHub may list its job sizes as offline for some time; they do nothing.
 
-To do it by hand, or in a pool that was linked by hand, remove the organization from `scope.organizations`, its entry from `githubOrganizationApps` and its name or entry everywhere else in the active pool file. Keep the rest of such a line: a job size that names the organization, for example in `projectPriority`, can also serve the others. Delete a `projectPriority` that would be empty, because Muster refuses an empty one. For the same reason, delete the whole `githubApp` block if no organization that stays uses it. Then run `sudo muster install`. This does not wait for running jobs and can stop with an error while one runs; run it again when they have finished. Only when it has ended without an error and GitHub no longer lists the organization's runners of this pool, uninstall the App from it, if no other pool or program uses the App there. Delete the App only if nothing at all uses it: it can also serve an organization that stays.
+To do it by hand, or in a pool that was linked by hand, remove the organization from `scope.organizations`, its entry from `githubOrganizationApps` and its name or entry everywhere else in the active pool file. Keep the rest of such a line: a job size that names the organization, for example in `projectPriority`, can also serve the others. Muster refuses blocks that are left empty or unused, so delete a whole `projectPriority`, `githubOrganizationApps` or `githubApp` block if it is then for no other organization or repository. Then run `sudo muster install`. This does not wait for running jobs and can stop with an error while one runs; run it again when they have finished. Only when it has ended without an error and GitHub no longer lists the organization's runners of this pool, uninstall the App from it, if no other pool or program uses the App there. Delete the App only if nothing at all uses it: it can also serve an organization that stays.
 
 To connect the organization again, it needs a new App: use [Add GitHub organization](#add-github-organization). The website can do this only while an organization with an App made by Muster is left in the pool. Otherwise [add it by hand](#use-a-hand-made-organization-app); an App you made by hand can be used again.
 
@@ -760,7 +760,7 @@ From v1.7.0, if the jobs on a machine together use more memory than it has, Must
 
 Choose one of these, then start the failed jobs again:
 
-- Give the job size that needs it more memory. The message shows how much memory jobs of each size used at the last reading, if it is known.
+- Give the job size that needs it more memory. `sudo muster status` shows how much memory the jobs of each size used at the last reading, if it is known.
 - Run fewer jobs at once on that machine.
 - If the message names **Host RAM reserve** or `--keep-memory`, that machine can also keep more memory for its own system.
 
@@ -1038,7 +1038,7 @@ This is only for an upgrade that you made step by step with `install` and `join 
 
 1. Keep both versions of the executable, the active pool file, worker settings and recorded phase.
 2. On the main, check [local status](#watch-the-pool-and-solve-common-problems) with the serving executable. Make sure the old upgrade process is no longer running. A recorded step does not prove it has exited.
-3. If a machine with isolated Docker lost power, wait until that machine and its k3s service are back. Was it a worker, and is the temporary access for its `join` used, deleted or withdrawn? Then [get help](#watch-the-pool-and-solve-common-problems) first: Muster cannot make a new one while the step is open. Otherwise run the same command on it again with the same verified target program and its original options. If it asks you to run a command again, repeat exactly that one.
+3. If a machine with isolated Docker lost power, wait until that machine and its k3s service are back. Was it a worker, and is the temporary access for its `join` used, expired, deleted or withdrawn? Then [get help](#watch-the-pool-and-solve-common-problems) first: Muster cannot make a new one while the step is open. Otherwise run the same command on it again with the same verified target program and its original options. If it asks you to run a command again, repeat exactly that one.
 4. For other states, use **Continue** or **Review the final upgrade step** only if the page offers it.
 5. If you use your own pool file and every machine is serving the target, run `install` once more on the main with the same verified target executable, pool file and install options. This lets Muster report the finished upgrade.
 
