@@ -1086,7 +1086,7 @@ GitHub Apps.
 
 Muster cannot show the text again. If you lost it, run the same command again: it makes a new one. Do that too after you
 change the storage of the pool, or after you disconnect the pool from Hosted and connect it again. Backups made before
-still need the old text, so keep both for a week.
+still need the old text, so keep both until there are new backups from seven days.
 
 If you set an expiry rule on the bucket, leave out `_muster-backup/`.
 
@@ -1150,6 +1150,8 @@ A machine added after the backup does not come back by itself. The restore names
 
 ### Restore a pool that you installed by hand
 
+A pool that uses a NetBird server of your own cannot be restored yet.
+
 1. Switch the lost machine off and keep it off. Take it out of your own network.
 2. Give the new machine the name and the address of the lost one in that network. The page
    **The main machine is gone for good** in Hosted shows the name. If the address or the name of the network
@@ -1179,9 +1181,13 @@ Whoever has the lost machine also has the keys on it. If it is broken and nobody
    ```
 
    It starts to use the new key and then names the old one. Delete that one at GitHub.
-2. Storage: make a new key at your storage provider and give it to the pool on its **Storage** page in Hosted. On a pool
-   installed by hand, put it into the file that `store.credentialsFile` in your pool file names, and run the install again.
-   Then delete the old key at the provider.
+
+   Did you connect an organization after the backup? The restored pool does not know that App, and the page does not name it.
+   Delete it at GitHub yourself, and connect the organization again.
+2. Storage: make a new key at your storage provider. On the main machine, put it into the file that `store.credentialsFile`
+   in your pool file names; the pool file of a website pool is `/var/lib/muster-machine-add/pool.yaml`. Then run
+   `sudo muster install`, and after it `sudo muster backup now` to see that the key works. Then delete the old key at the
+   provider. If `store.compilerCache` has a `credentialsFile` too, do the same for that key.
 3. Runner proof, if the pool has it: with its key somebody can sign false statements in the name of your pool. To get a new key,
    switch off every repository on the **Runner proof** page (site changes must be on) and wait until the page says off. Then run
    `sudo rm /var/lib/muster-machine-add/site-runner-attestation.pem` on the main machine, and switch the repositories on
@@ -1190,7 +1196,7 @@ Whoever has the lost machine also has the keys on it. If it is broken and nobody
 4. The pool's own key for Hosted cannot be changed yet. Somebody who has it can pretend to be this pool there and read what
    Hosted sends to it, such as the jobs of an API key. If that matters to you, set up a new pool.
 
-**You should see:** the page says that no old GitHub key works any more. That can take an hour.
+**You should see:** the page says that no old GitHub key that the pool knows works any more. That can take an hour.
 
 ## Restore a personal GitHub App after reinstall
 
