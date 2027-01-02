@@ -1040,8 +1040,18 @@ first installation, from `store` in its pool file.
 
 **You should see:** within an hour, **Last good backup** with a time on the pool's page in Hosted.
 
-**If not:** the page says why there is none. `sudo muster status` on the main machine says more. On v1.7.0 a pool with a
-very large job history can say that there is not enough free memory; the next version needs far less.
+**If not:** the page says why there is none. `sudo muster status` on the main machine says more.
+
+On v1.7.0 it can say `not enough free memory on this machine`, because that version needs more than twice the size of the
+job history of the last 30 days as memory. In our test a main machine with 4.7 GB of memory said so at 20,000 jobs. Give the
+folder for the backup more room, then make one. This holds until the main machine restarts:
+
+```sh
+sudo mount -o remount,size=2G /run
+sudo muster backup now
+```
+
+If it still says so, the main machine has too little free memory for v1.7.0. The next version needs far less.
 
 From then on the main machine saves an encrypted backup in your own storage each day, and within
 an hour after you change settings. Nobody can read it without the recovery text. We cannot either,
@@ -1079,6 +1089,7 @@ every machine; changes of the settings and job history since the backup; the pas
 
 **If not:**
 
+- **The command says that the backup does not fit in `/run`:** run the line that it shows, then the same command again.
 - **The old main machine still counts as connected:** after a power failure wait as long as the page says. If it
   still says so then, that machine is on. Switch it off.
 - **The command was cut off, or the new machine lost power:** run the same command again on the same machine. If its
