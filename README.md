@@ -1026,13 +1026,9 @@ This needs a backup, so turn backups on while everything works.
 
 ### Turn on the backup of the main machine
 
-The pool needs Muster v1.7.0 or newer and [storage](#set-up-storage-and-pass-a-file-between-jobs),
+The pool needs Muster v1.8.0 or newer and [storage](#set-up-storage-and-pass-a-file-between-jobs),
 and it must be connected to Hosted Muster. A pool that was installed by hand gets storage only at its
 first installation, from `store` in its pool file.
-
-With v1.7.0 the main machine needs about 1 GB of memory for every 3,000 jobs a month that the pool runs. This is
-calculated from one test, not a hard limit. With more jobs the backup needs [two more commands](#too-little-free-memory-for-a-backup),
-again after each restart of the main machine.
 
 1. On the main machine run:
 
@@ -1062,8 +1058,8 @@ If you set an expiry rule on the bucket, leave out `_muster-backup/`.
 The pool's page says **The last try failed because the main machine had too little free memory**, and `sudo muster status`
 says `not enough free memory on this machine`. Jobs are not affected, and the last good backup stays.
 
-v1.7.0 makes the backup in `/run`, a folder in memory, and needs more than twice the size of the job history of the last
-30 days there. In our test a main machine with 4.7 GB of memory had too little for 20,000 jobs. On the main machine give
+This is rare. The backup is made in memory and may use a quarter of the free memory and half of the free space in `/run`, a
+folder in memory. In our test the backup of a pool with 137,000 jobs in the last 30 days took 132 MB. On the main machine give
 the folder more room, then make a backup:
 
 ```sh
@@ -1073,16 +1069,17 @@ sudo muster backup now
 
 **You should see:** `Backup of this main machine: last one` with the time of now, and soon the same time on the page.
 
-This holds until the main machine restarts. The next daily backup after a restart then fails and the page says so again:
-run both commands again.
+The larger folder lasts until the main machine restarts.
 
-**If not:** the main machine has too little free memory for v1.7.0. The next version needs far less.
+**If not:** other programs use the memory of the main machine. Stop some, or give the machine more.
 
 ### What you need for the restore
 
 - Your recovery text, and a key that can read the storage.
 - A machine with a fresh Ubuntu, prepared like [a new main machine](#before-you-paste-the-command), with UFW on.
   If the lost machine ran isolated Docker, the new one needs hardware virtualization too.
+  The restore unpacks the backup in `/run`, which has a tenth of the memory. The history of 137,000 jobs in our test
+  takes 1.2 GB there. With less room the command shows one line that makes more.
 - No spare machine? [Use one of the pool](#use-a-machine-of-the-pool).
 
 These are lost in any case: jobs that ran on the lost machine; jobs that started after the backup, on
