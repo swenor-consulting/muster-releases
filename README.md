@@ -1182,7 +1182,8 @@ Whoever has the lost machine also has the keys on it. If it is broken and nobody
    ```
 
    It starts to use the new key and then names the old one. On the App's page, delete every private key but the one you just
-   made. The pool knows only the keys from the backup, and the lost machine can have a newer one.
+   made. The pool knows only the keys from the backup, and the lost machine can have a newer one. If another pool or program
+   uses the same App, give it a new key too before you delete the others.
 
    Did you connect an organization after the backup? The restored pool does not know that App, and the page does not name it.
    Delete it at GitHub yourself, and connect the organization again.
