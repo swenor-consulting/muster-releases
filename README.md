@@ -1085,6 +1085,8 @@ The larger folder lasts until the main machine restarts.
 These are lost in any case: jobs that ran on the lost machine; jobs that started after the backup, on
 every machine; changes of the settings and job history since the backup; the past of the charts; kept build disks.
 
+A machine added after the backup does not come back by itself. The restore names it: clean it up and add it again.
+
 ### Restore a pool that Hosted set up
 
 1. Switch the lost machine off and keep it off. Two main machines of one pool damage it.
