@@ -1122,7 +1122,8 @@ The larger folder lasts until the main machine restarts.
 These are lost in any case: jobs that ran on the lost machine; jobs that started after the backup, on
 every machine; changes of the settings and job history since the backup; the past of the charts; kept build disks.
 
-A machine added after the backup does not come back by itself. The restore names it: clean it up and add it again.
+A machine added after the backup does not come back by itself. The restore names it, except in a network of
+your own: clean it up and add it again.
 
 ### Restore a pool that Hosted set up
 
@@ -1180,14 +1181,16 @@ Whoever has the lost machine also has the keys on it. If it is broken and nobody
    sudo muster github-app-key FILE
    ```
 
-   It starts to use the new key and then names the old one. Delete that one at GitHub.
+   It starts to use the new key and then names the old one. On the App's page, delete every private key but the one you just
+   made. The pool knows only the keys from the backup, and the lost machine can have a newer one.
 
    Did you connect an organization after the backup? The restored pool does not know that App, and the page does not name it.
    Delete it at GitHub yourself, and connect the organization again.
 2. Storage: make a new key at your storage provider. On the main machine, put it into the file that `store.credentialsFile`
    in your pool file names; the pool file of a website pool is `/var/lib/muster-machine-add/pool.yaml`. Then run
    `sudo muster install`, and after it `sudo muster backup now` to see that the key works. Then delete the old key at the
-   provider. If `store.compilerCache` has a `credentialsFile` too, do the same for that key.
+   provider. Does `store` or `store.compilerCache` name another key file, such as `lifecycleCredentialsFile`? Do the same for
+   each of these keys: the lost machine has them all.
 3. Runner proof, if the pool has it: with its key somebody can sign false statements in the name of your pool. To get a new key,
    switch off every repository on the **Runner proof** page (site changes must be on) and wait until the page says off. Then run
    `sudo rm /var/lib/muster-machine-add/site-runner-attestation.pem` on the main machine, and switch the repositories on
@@ -1196,7 +1199,8 @@ Whoever has the lost machine also has the keys on it. If it is broken and nobody
 4. The pool's own key for Hosted cannot be changed yet. Somebody who has it can pretend to be this pool there and read what
    Hosted sends to it, such as the jobs of an API key. If that matters to you, set up a new pool.
 
-**You should see:** the page says that no old GitHub key that the pool knows works any more. That can take an hour.
+**You should see:** the page says that no old GitHub key that the pool knows works any more. That can take an hour. At GitHub,
+each App has only its new key.
 
 ## Restore a personal GitHub App after reinstall
 
