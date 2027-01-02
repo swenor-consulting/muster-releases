@@ -237,7 +237,7 @@ From v1.7.0, you can remove an organization from a running pool on the website. 
 - **The website refuses:** the page says why, for example because it is the last organization of the pool, or because a machine with one of its runners is switched off. Turn that machine on or remove it first.
 - **The App at GitHub is already gone:** the removal still works. It waits for the last job and is not undone. Only a job size made with a version before v1.0.0, or one whose first install was cut off, still needs its App: the removal cannot finish without it. GitHub may list its job sizes as offline for some time; they do nothing.
 
-To do it by hand, or in a pool that was linked by hand, remove the organization from `scope.organizations`, its entry from `githubOrganizationApps` and every other line of the active pool file that names it. Then run `sudo muster install`. This does not wait for running jobs and can stop with an error while one runs; run it again when they have finished. Only when it has ended without an error and GitHub no longer lists the organization's runners of this pool, uninstall the App from this organization. Delete the App only if nothing else uses it: it can also serve an organization that stays.
+To do it by hand, or in a pool that was linked by hand, remove the organization from `scope.organizations`, its entry from `githubOrganizationApps` and its name or entry everywhere else in the active pool file. Keep the rest of such a line: a job size that names the organization, for example in `projectPriority`, can also serve the others. Then run `sudo muster install`. This does not wait for running jobs and can stop with an error while one runs; run it again when they have finished. Only when it has ended without an error and GitHub no longer lists the organization's runners of this pool, uninstall the App from it, if no other pool or program uses the App there. Delete the App only if nothing at all uses it: it can also serve an organization that stays.
 
 To connect the organization again, it needs a new App: use [Add GitHub organization](#add-github-organization). The website can do this only while an organization with an App made by Muster is left in the pool. Otherwise [add it by hand](#use-a-hand-made-organization-app); an App you made by hand can be used again.
 
@@ -917,7 +917,7 @@ Use an existing website pool with a current report that lists every machine. Sta
 4. Run the target `install` block on the main. Run the access and `join` blocks for each worker, one at a time, on the machines named on the page.
 5. Run the final `install` block on the main. When the main and all workers report v1.1.4 and are Ready, run `sudo /var/lib/muster-machine-add/muster-v1.1.4 status` on the main and run a fresh GitHub job. Use that verified target path if the final step warns it could not update the usual `muster` executable. The upgraded machines are set up for future website upgrades, subject to the limits above.
 
-Use fresh temporary access for each worker. Keep the file private and delete the main's original after each `join`. If a step stops, delete any remaining copies and withdraw unused access on the main with the target executable: `sudo /var/lib/muster-machine-add/muster-v1.1.4 upgrade-access --worker WORKER_NODE --withdraw`. Use the worker's exact node name. Follow [upgrade recovery](#recover-an-interrupted-upgrade) before rerunning any step.
+Use fresh temporary access for each worker. Keep the file private and delete the main's original after each `join`. If a step stops, delete any remaining copies and withdraw unused access on the main with the target executable: `sudo /var/lib/muster-machine-add/muster-v1.1.4 upgrade-access --worker WORKER_NODE --withdraw`. Use the worker's exact node name. Follow [the recovery for upgrades by hand](#continue-an-upgrade-made-by-hand-with-install-and-join) before rerunning any step.
 
 If a machine loses power during a supported manual isolated Docker upgrade, bring it back online and rerun the same `install` or `join --kubeconfig` command with its original options.
 
@@ -960,7 +960,7 @@ Use the offline path only when the original App or grant cannot be restored and 
 
 ## Recover an interrupted upgrade
 
-Use this after a power failure or a restart during an upgrade, or when the page says **Upgrade interrupted**. If the pool still runs v1.6.0 or older, start with [the section for it](#if-the-pool-still-runs-v160-or-older).
+Use this after a power failure or a restart during an upgrade, or when the page says **Upgrade interrupted**. If the pool still runs v1.6.0 or older, start with [the section for it](#if-the-pool-still-runs-v160-or-older). If you upgraded step by step with `install` and `join`, use [the section for that](#continue-an-upgrade-made-by-hand-with-install-and-join).
 
 1. Turn on every machine of the pool. Wait until `sudo muster status` answers on the main machine.
 2. If the website shows **Finish upgrade**, choose it. Or run the same command once more on the main machine:
@@ -991,7 +991,7 @@ This works whether the main machine, another machine or all of them lost power. 
 
 Use this if an upgrade to v1.3.1 or newer stopped and the pool still runs v1.6.0 or older. For an upgrade to an older version than v1.3.1, [get help](#watch-the-pool-and-solve-common-problems).
 
-First turn on every machine of the pool and wait until `sudo muster status` answers on the main machine. Then run the same `upgrade` command once more, with the same program file as before, or press the button if the page shows one. That is enough if the power failed during the main machine's own part. If the command names a time, wait until then and run it again. If it says `recorded native upgrade: phase=control-agent`, let the jobs on the main machine finish, restart it and run the command again.
+First turn on every machine of the pool and wait until `sudo muster status` answers on the main machine. Then run the same `upgrade` command once more, or press the button if the page shows one. That is enough if the power failed during the main machine's own part. If an older program than that version refuses, run the command with the [verified program of that version](#verify-a-download-by-hand) instead, for example `sudo ./muster upgrade v1.6.0` in the directory where you verified it. If the command names a time, wait until then and run it again. If it says `recorded native upgrade: phase=control-agent`, let the jobs on the main machine finish, restart it and run the command again.
 
 The program of v1.6.0 and older cannot go on alone if the power failed during the part of another machine, or while the main machine restarted the program that signs stored files. Then the page shows two commands, or the program says for example `recover the interrupted worker upgrade on` or `recover the interrupted artifact signer on` and the name of a machine, or `recorded native upgrade: phase=artifact-signer`. In these cases go on with the program of v1.7.0:
 
