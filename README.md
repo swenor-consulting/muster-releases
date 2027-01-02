@@ -1201,7 +1201,7 @@ Whoever has the lost machine also has the keys on it. If it is broken and nobody
    Hosted sends to it, such as the jobs of an API key. If that matters to you, set up a new pool.
 
 **You should see:** the page says that no old GitHub key that the pool knows works any more. That can take an hour. At GitHub,
-each App has only its new key.
+each App has only new keys.
 
 ## Restore a personal GitHub App after reinstall
 
