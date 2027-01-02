@@ -7,7 +7,7 @@ Muster runs GitHub Actions on a pool of Linux machines you own. Start with one m
 - [Start a pool](#add-a-machine-from-hosted-muster) · [Run your first job](#run-your-first-job) · [Connect GitHub](#connect-github)
 - [Job sizes](#choose-job-sizes) · [More machines](#add-more-machines) · [Storage](#set-up-storage-and-pass-a-file-between-jobs) · [Deploy](#deploy-runners)
 - [Run jobs from an agent](#run-jobs-from-an-agent) · [`muster run`](#run-a-command-on-the-pool) · [Watch and troubleshoot](#watch-the-pool-and-solve-common-problems) · [Pause or remove a machine](#pause-resume-or-take-out-a-machine)
-- [Upgrade](#upgrade-a-joined-pool) · [Uninstall](#uninstall-the-pool) · [Upgrade recovery](#recover-an-interrupted-upgrade) · [Personal App recovery](#restore-a-personal-github-app-after-reinstall)
+- [Upgrade](#upgrade-a-joined-pool) · [Uninstall](#uninstall-the-pool) · [Upgrade recovery](#recover-an-interrupted-upgrade) · [Main machine lost](#bring-a-pool-back-on-another-machine) · [Personal App recovery](#restore-a-personal-github-app-after-reinstall)
 - [Limits](#limits) · [Verify downloads](#verify-a-download-by-hand) · [Terms of use](#terms-of-use)
 
 ## Your first hour
@@ -1052,6 +1052,156 @@ repeat exactly that one.
 **You should see:** the expected version on Ready machines. Once the main reports completion, the website can show **Done**.
 
 **If not:** stop and [get help with redacted status](#watch-the-pool-and-solve-common-problems) if status only links back here, the old process may still be running, the API is offline or the instructions do not match. Don't clear the recorded step, run an older `install` or `join`, reuse a temporary credential or change membership to bypass a refusal.
+
+## Bring a pool back on another machine
+
+Use this when the main machine is gone for good: broken, stolen or sold. If only
+another machine of the pool is gone, [take it out](#pause-resume-or-take-out-a-machine)
+instead. If the main machine was only off for a while, switch it on and do nothing else.
+
+This needs a backup, so turn backups on while everything works.
+
+### Turn on the backup of the main machine
+
+The pool needs Muster v1.8.0 or newer and [storage](#set-up-storage-and-pass-a-file-between-jobs),
+and it must be connected to Hosted Muster. A pool that was installed by hand gets storage only at its
+first installation, from `store` in its pool file.
+
+1. On the main machine run:
+
+   ```sh
+   sudo muster backup recovery-file
+   ```
+
+2. Copy the text it shows into your password manager, outside this pool. Then type its last 6 characters.
+
+**You should see:** within an hour, **Last good backup** with a time on the pool's page in Hosted.
+
+**If not:** the page says why there is none. `sudo muster status` on the main machine says more.
+
+From then on the main machine saves an encrypted backup in your own storage each day, and within
+an hour after you change settings. Nobody can read it without the recovery text. We cannot either,
+and Hosted never asks for it. Whoever has the text and can read your storage also has the keys of your
+GitHub Apps.
+
+Muster cannot show the text again. If you lost it, run the same command again: it makes a new one. Do that too after you
+change the storage of the pool, or after you disconnect the pool from Hosted and connect it again. Backups made before
+still need the old text, so keep both until there are new backups from seven days.
+
+If you set an expiry rule on the bucket, leave out `_muster-backup/`.
+
+### Too little free memory for a backup
+
+The pool's page says **The last try failed because the main machine had too little free memory**, and `sudo muster status`
+says `not enough free memory on this machine`. Jobs are not affected, and the last good backup stays.
+
+This is rare. The backup is made in memory and may use a quarter of the free memory and half of the free space in `/run`, a
+folder in memory. In our test the backup of a pool with 137,000 jobs in the last 30 days took 132 MB. On the main machine give
+the folder more room, then make a backup:
+
+```sh
+sudo mount -o remount,size=2G /run
+sudo muster backup now
+```
+
+**You should see:** `Backup of this main machine: last one` with the time of now, and soon the same time on the page.
+
+The larger folder lasts until the main machine restarts.
+
+**If not:** other programs use the memory of the main machine. Stop some, or give the machine more.
+
+### What you need for the restore
+
+- Your recovery text, and a key that can read the storage.
+- A machine with a fresh Ubuntu, prepared like [a new main machine](#before-you-paste-the-command), with UFW on.
+  If the lost machine ran isolated Docker, the new one needs hardware virtualization too.
+  The restore unpacks the backup in `/run`, which has a tenth of the memory. The history of 137,000 jobs in our test
+  takes 1.2 GB there. With less room the command shows one line that makes more.
+- No spare machine? [Use one of the pool](#use-a-machine-of-the-pool).
+
+These are lost in any case: jobs that ran on the lost machine; jobs that started after the backup, on
+every machine; changes of the settings and job history since the backup; the past of the charts; kept build disks.
+
+A machine added after the backup does not come back by itself. The restore names it, except in a network of
+your own: clean it up and add it again.
+
+### Restore a pool that Hosted set up
+
+1. Switch the lost machine off and keep it off. Two main machines of one pool damage it.
+2. In Hosted open the pool. About two minutes after its last report it says that it has not heard from the main
+   machine. From ten minutes on it also offers **The main machine is gone for good**: choose that.
+3. Read what comes back and what is lost. Tick **The lost machine is off and stays off** and choose **Show the command**.
+4. Run the command on the new machine. The page says until when it works. On that machine it asks for the recovery text and the
+   storage key. Never enter them in Hosted.
+5. Check the time of the backup, then type the name of the lost machine to confirm. Nothing is changed before.
+6. Leave the other machines on. You run nothing on them. From here it takes five to ten minutes.
+
+**You should see:** **The pool is back.** in the terminal, and every step on the page with a time. The next job runs.
+
+**If not:**
+
+- **The command says that the backup does not fit in `/run`:** run the line that it shows, then the same command again.
+- **The old main machine still counts as connected:** after a power failure wait as long as the page says. If it
+  still says so then, that machine is on. Switch it off.
+- **The command was cut off, or the new machine lost power:** run the same command again on the same machine. If its
+  time is over, choose **Show a new command** and run that one.
+- **You want to use yet another machine:** switch the one you began with off first. Then choose **Show a new command**.
+- **A machine of the pool is not back after ten minutes:** the end of the command says what that machine needs. If you no longer have it,
+  [remove it](#remove-a-machine-added-from-hosted-muster).
+
+### Restore a pool that you installed by hand
+
+A pool that uses a NetBird server of your own cannot be restored yet.
+
+1. Switch the lost machine off and keep it off. Take it out of your own network.
+2. Give the new machine the name and the address of the lost one in that network. The page
+   **The main machine is gone for good** in Hosted shows the name. If the address or the name of the network
+   interface is not right, the command below says what to change and changes nothing itself.
+3. On the new machine [get the program](#verify-the-linux-amd64-program) in the version that the page names. Another version cannot read the backup.
+4. Run `sudo ./muster restore` and go on with step 5 above.
+
+### Use a machine of the pool
+
+A machine of the pool can become the main machine. Its running jobs stop.
+
+1. On that machine run `sudo systemctl disable k3s-agent && sudo reboot`, and after the restart
+   `sudo /var/lib/muster-machine-add/muster leave --local-cleanup`.
+2. Run the restore on it as above.
+3. Afterwards [remove](#remove-a-machine-added-from-hosted-muster) the entry it had as another machine of the pool. The end of the
+   restore names it.
+
+### After a theft or a sale
+
+Whoever has the lost machine also has the keys on it. If it is broken and nobody else gets it, skip this.
+
+1. GitHub: for each App that the page names, make a new private key on the App's page at GitHub, copy the file to the main
+   machine and run:
+
+   ```sh
+   sudo muster github-app-key FILE
+   ```
+
+   It starts to use the new key and then names the old one. On the App's page, delete every private key but the one you just
+   made. The pool knows only the keys from the backup, and the lost machine can have a newer one. If another pool or program
+   uses the same App, give it a new key too before you delete the others.
+
+   Did you connect an organization after the backup? The restored pool does not know that App, and the page does not name it.
+   Delete it at GitHub yourself, and connect the organization again.
+2. Storage: make a new key at your storage provider. On the main machine, put it into the file that `store.credentialsFile`
+   in your pool file names; the pool file of a website pool is `/var/lib/muster-machine-add/pool.yaml`. Then run
+   `sudo muster install`, and after it `sudo muster backup now` to see that the key works. Then delete the old key at the
+   provider. Does `store` or `store.compilerCache` name another key file, such as `lifecycleCredentialsFile`? Do the same for
+   each of these keys: the lost machine has them all.
+3. Runner proof, if the pool has it: with its key somebody can sign false statements in the name of your pool. To get a new key,
+   switch off every repository on the **Runner proof** page (site changes must be on) and wait until the page says off. Then run
+   `sudo rm /var/lib/muster-machine-add/site-runner-attestation.pem` on the main machine, and switch the repositories on
+   again. Replace the public key in every project that checks the statements. Statements signed before no longer count there.
+   If your pool file names the key itself (`store.runnerAttestation.keyFile`), put a new key into that file and run the install again.
+4. The pool's own key for Hosted cannot be changed yet. Somebody who has it can pretend to be this pool there and read what
+   Hosted sends to it, such as the jobs of an API key. If that matters to you, set up a new pool.
+
+**You should see:** the page says that no old GitHub key that the pool knows works any more. That can take an hour. At GitHub,
+each App has only new keys.
 
 ## Restore a personal GitHub App after reinstall
 
