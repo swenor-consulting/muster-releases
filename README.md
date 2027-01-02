@@ -1,6 +1,6 @@
 # Muster releases
 
-Muster runs GitHub Actions on a pool of Linux machines you own. Start with one main machine; add workers when you need more room. This guide covers pool setup and API jobs in v1.7.0.
+Muster runs GitHub Actions on a pool of Linux machines you own. Start with one main machine; add workers when you need more room. This guide covers pool setup and API jobs in v1.8.0.
 
 ## Contents
 
@@ -106,10 +106,10 @@ Run this on the machine you intend to add, not on your laptop or the current mai
 2. Choose **Copy command**.
 3. On the machine, sign in as your normal user and use a directory only you can write.
 4. If jobs should later [read files from each machine's own disk](#read-files-from-each-machines-own-disk), add its option to the command now. On the main machine this cannot be done later.
-5. Check the command's shape before pasting. For a new pool, Hosted offers v1.7.0. Use the exact version on the page and its actual key; `<KEY>` is a placeholder:
+5. Check the command's shape before pasting. For a new pool, Hosted offers v1.8.0. Use the exact version on the page and its actual key; `<KEY>` is a placeholder:
 
    ```sh
-   curl -fsSL https://get.muster.swenor.app/v1.7.0 | sh -s -- <KEY>
+   curl -fsSL https://get.muster.swenor.app/v1.8.0 | sh -s -- <KEY>
    ```
 
 6. Run the exact command once. The version has three decimal components and the official URL has no query or fragment. The value after `--` is 32 characters of `A–Z` or `2–7`. The site's copied command uses `curl -L`; to require a direct 200 without redirects, [use the saved-file procedure](#download-and-inspect-the-installer) instead.
@@ -841,10 +841,10 @@ of jobs, allow 30 minutes or more per machine. If a machine loses power during
 the upgrade, turn it on again and
 [finish the upgrade](#recover-an-interrupted-upgrade).
 
-### From v1.3.1, v1.4.0, v1.5.0 or v1.6.0 to v1.7.0
+### From v1.3.1, v1.4.0, v1.5.0, v1.6.0 or v1.7.0 to v1.8.0
 
-If **Machines** offers v1.7.0, follow the [website steps below](#when-a-website-upgrade-is-offered).
-For a supported pool installed by hand, run `sudo muster upgrade v1.7.0` on the
+If **Machines** offers v1.8.0, follow the [website steps below](#when-a-website-upgrade-is-offered).
+For a supported pool installed by hand, run `sudo muster upgrade v1.8.0` on the
 main machine. If `cache.budget` is positive, its store read cache must already
 be running. Keep any cache disk reservations unchanged during the upgrade.
 
@@ -852,10 +852,10 @@ be running. Keep any cache disk reservations unchanged during the upgrade.
   with `muster run`; start them again afterwards. A stopped API job shows
   `unknown`.
 - There is no way back to an older version. Older programs refuse a pool that
-  runs v1.7.0.
+  runs v1.8.0.
 
 When the upgrade is finished and you installed the pool by hand, put the
-[verified v1.7.0 executable](#verify-a-download-by-hand) at your usual `muster`
+[verified v1.8.0 executable](#verify-a-download-by-hand) at your usual `muster`
 path. Then run `sudo muster install` once, check `sudo muster status` and run a
 fresh GitHub job.
 
@@ -866,11 +866,11 @@ type `yes`. Without it, everything you saw before stays.
 
 ### From v1.1.5 or v1.2.1 to v1.3.1
 
-The website offers only the newest version, and v1.7.0 cannot be reached in one
+The website offers only the newest version, and v1.8.0 cannot be reached in one
 step from here. So run `sudo muster upgrade v1.3.1` on the main machine first,
 also on a pool set up on the website. When `sudo muster status` says
 `Upgrade to v1.3.1 completed.`, go on
-[to v1.7.0](#from-v131-v140-v150-or-v160-to-v170). If you installed by hand, the
+[to v1.8.0](#from-v131-v140-v150-v160-or-v170-to-v180). If you installed by hand, the
 older program needs your pool file for this: `sudo muster status --config FILE`.
 If `cache.budget` is positive, its store read cache must already be running.
 Keep any cache disk reservations unchanged during the upgrade.
@@ -894,7 +894,7 @@ for your own pool file) and run a fresh GitHub job.
 
 ### When a website upgrade is offered
 
-Use the version **Machines** offers your pool. The documented sources are v1.1.2 or v1.1.3 for v1.1.4, v1.1.4 for v1.1.5, v1.1.5 or v1.2.1 for v1.3.1, and v1.3.1, v1.4.0, v1.5.0 or v1.6.0 for v1.7.0.
+Use the version **Machines** offers your pool. The documented sources are v1.1.2 or v1.1.3 for v1.1.4, v1.1.4 for v1.1.5, v1.1.5 or v1.2.1 for v1.3.1, and v1.3.1, v1.4.0, v1.5.0, v1.6.0 or v1.7.0 for v1.8.0.
 
 1. Open **Machines** for your pool and choose **Upgrade**. After a release, the button can take up to an hour to appear.
 2. Check the version and machine order, then choose **Start upgrade**.
@@ -991,36 +991,36 @@ This works whether the main machine, another machine or all of them lost power. 
 
 ### If the pool still runs v1.6.0 or older
 
-Use this if an upgrade to v1.3.1, v1.4.0, v1.5.0, v1.6.0 or v1.7.0 stopped. If you were upgrading to an older version, [get help](#watch-the-pool-and-solve-common-problems).
+Use this if an upgrade to v1.3.1, v1.4.0, v1.5.0, v1.6.0, v1.7.0 or v1.8.0 stopped. If you were upgrading to an older version, [get help](#watch-the-pool-and-solve-common-problems).
 
 **Is a machine broken for good, is it the only one for isolated Docker, and does the pool have Docker job sizes?** Then [get help](#watch-the-pool-and-solve-common-problems) before you remove it. An upgrade to v1.6.0 or older cannot be finished in such a pool without that machine, and a new one cannot be added in the middle. Until then, it is possible that no machine of the pool takes new jobs.
 
 First turn on every machine of the pool and wait until `sudo muster status` answers on the main machine. If you installed by hand and came from v1.1.5 or v1.2.1, use `sudo muster status --config FILE` with your pool file, also if the command prints only its usage. Then run the same `upgrade` command once more, or press the button if the page shows one. That is enough if the power failed during the main machine's own part. If an older program than that version refuses, run the command with the [verified program of that version](#verify-a-download-by-hand) instead, for example `sudo ./muster upgrade v1.6.0` in the directory where you verified it. If it prints a command that removes a broken machine, run that one with the same verified program too. If the command names a time, wait until then and run it again. If it says `recorded native upgrade: phase=control-agent`, let the jobs on the main machine finish, restart it and run the command again.
 
-The program of v1.6.0 and older cannot go on alone if the power failed during the part of another machine, or while the main machine restarted the program that signs stored files. Then the page shows two commands, or the program says for example `recover the interrupted worker upgrade on` or `recover the interrupted artifact signer on` and the name of a machine, or `recorded native upgrade: phase=artifact-signer`. In these cases go on with the program of v1.7.0:
+The program of v1.6.0 and older cannot go on alone if the power failed during the part of another machine, or while the main machine restarted the program that signs stored files. Then the page shows two commands, or the program says for example `recover the interrupted worker upgrade on` or `recover the interrupted artifact signer on` and the name of a machine, or `recorded native upgrade: phase=artifact-signer`. In these cases go on with the program of v1.8.0:
 
 1. Leave every machine on. Do not remove a machine that can still be switched on, and do not reinstall the pool.
-2. On the main machine, in your own home directory, get a fresh copy of v1.7.0. The command checks its signature:
+2. On the main machine, in your own home directory, get a fresh copy of v1.8.0. The command checks its signature:
 
    ```sh
-   sudo rm -f ./muster-v1.7.0 && sudo muster release fetch v1.7.0 --output ./muster-v1.7.0
+   sudo rm -f ./muster-v1.8.0 && sudo muster release fetch v1.8.0 --output ./muster-v1.8.0
    ```
 
-   If it says that the release is not newer, v1.7.0 is already installed: in the steps below, write `muster` instead of `./muster-v1.7.0`. After any other error, do not go on with a file of this name; run the command again.
+   If it says that the release is not newer, v1.8.0 is already installed: in the steps below, write `muster` instead of `./muster-v1.8.0`. After any other error, do not go on with a file of this name; run the command again.
 3. When it has ended without an error, run in the same directory:
 
    ```sh
-   sudo ./muster-v1.7.0 upgrade v1.7.0
+   sudo ./muster-v1.8.0 upgrade v1.8.0
    ```
 
-4. Follow it with `sudo muster status`. The pool first finishes the version it was on its way to, then goes on to v1.7.0. If a machine is broken for good, the command waits 5 minutes for it and prints the command that removes it. Run that one with the program of v1.7.0, so with `./muster-v1.7.0` where it says `muster`, then step 3 again.
-5. When the status says that the upgrade to v1.7.0 is completed, run `sudo muster version`. On a pool that you set up by hand it still shows the old version, because Muster does not replace a program that you put there. Put the new one in its place, here the usual path:
+4. Follow it with `sudo muster status`. The pool first finishes the version it was on its way to, then goes on to v1.8.0. If a machine is broken for good, the command waits 5 minutes for it and prints the command that removes it. Run that one with the program of v1.8.0, so with `./muster-v1.8.0` where it says `muster`, then step 3 again.
+5. When the status says that the upgrade to v1.8.0 is completed, run `sudo muster version`. On a pool that you set up by hand it still shows the old version, because Muster does not replace a program that you put there. Put the new one in its place, here the usual path:
 
    ```sh
-   sudo install -m 0755 ./muster-v1.7.0 /usr/local/bin/muster
+   sudo install -m 0755 ./muster-v1.8.0 /usr/local/bin/muster
    ```
 
-   On a pool made on the website, run `sudo ./muster-v1.7.0 install` instead if it still shows the old version.
+   On a pool made on the website, run `sudo ./muster-v1.8.0 install` instead if it still shows the old version.
 
 **If the command says** `read serving executable`**:** the main machine has only just started. Wait a minute and run it again.
 
@@ -1030,7 +1030,7 @@ The program of v1.6.0 and older cannot go on alone if the power failed during th
 
 **If a machine is broken for good and the program says** `unfinished runner Pod`**:** v1.6.0 and older do not print the command for it. It is the one under [non-graceful shutdown](#non-graceful-shutdown-steps). Use it only for a machine that is switched off and stays off.
 
-**You should see:** `Upgrade to v1.7.0 completed.` in `sudo muster status`.
+**You should see:** `Upgrade to v1.8.0 completed.` in `sudo muster status`.
 
 **If not:** [get help](#watch-the-pool-and-solve-common-problems) with the output of `sudo muster status`, with private names removed, and the time of the power failure.
 
@@ -1073,7 +1073,7 @@ Use this if you are restoring an original personal App or reconnecting an empty 
 - Use Linux amd64 and machines you control. Keep a pool for your own projects; use a different pool for another owner. Hosted Add does not attach a pool installed by hand. Don't route fork jobs to organization-level Muster runners (including indirect `pull_request_target` and `workflow_run` triggers). Personal public repositories use the explicit opt-in and approval above.
 - Development runs are native commands, not GitHub jobs: no Docker, local environment, workflow setup, persistent workspace or result-file downloads. One run at a time; upload and output total 256 MiB. GitHub jobs get room first. Revoking a bundle prevents new requests; it doesn't stop an existing run. SSH mode does not answer prompts or forward your agent.
 - Files between jobs is not a shared build cache and v1.0 uses R2, not general S3. Ordinary GitHub artifact actions and GitHub caches still work. Deploy is a dedicated protected-repository route, not a general production runner.
-- Eligible website pools on v1.3.1 or later can upgrade to v1.7.0 when **Machines** offers it. For older pools, follow the [version-by-version instructions](#upgrade-a-joined-pool) first. Hosted does not offer v1.1.0 or v1.1.1 as upgrade targets. There is no general in-place upgrade from v0.x or automatic isolated Docker helper rotation on release. A signed release or visible machine is not a compatibility guarantee.
+- Eligible website pools on v1.3.1 or later can upgrade to v1.8.0 when **Machines** offers it. For older pools, follow the [version-by-version instructions](#upgrade-a-joined-pool) first. Hosted does not offer v1.1.0 or v1.1.1 as upgrade targets. There is no general in-place upgrade from v0.x or automatic isolated Docker helper rotation on release. A signed release or visible machine is not a compatibility guarantee.
 
 ## Verify a download by hand
 
@@ -1083,6 +1083,7 @@ For an existing pool, Hosted can still use the matching installer for a pool on 
 
 ### Supported Hosted installers
 
+- [v1.8.0](https://get.muster.swenor.app/v1.8.0)
 - [v1.7.0](https://get.muster.swenor.app/v1.7.0)
 - [v1.6.0](https://get.muster.swenor.app/v1.6.0)
 - [v1.5.0](https://get.muster.swenor.app/v1.5.0)
