@@ -1030,6 +1030,10 @@ The pool needs Muster v1.7.0 or newer and [storage](#set-up-storage-and-pass-a-f
 and it must be connected to Hosted Muster. A pool that was installed by hand gets storage only at its
 first installation, from `store` in its pool file.
 
+With v1.7.0 the main machine needs about 1 GB of memory for every 3,000 jobs a month that the pool runs. This is
+calculated from one test, not a hard limit. With more jobs the backup needs [two more commands](#too-little-free-memory-for-a-backup),
+again after each restart of the main machine.
+
 1. On the main machine run:
 
    ```sh
@@ -1042,17 +1046,6 @@ first installation, from `store` in its pool file.
 
 **If not:** the page says why there is none. `sudo muster status` on the main machine says more.
 
-On v1.7.0 it can say `not enough free memory on this machine`, because that version needs more than twice the size of the
-job history of the last 30 days as memory. In our test a main machine with 4.7 GB of memory said so at 20,000 jobs. Give the
-folder for the backup more room, then make one. This holds until the main machine restarts:
-
-```sh
-sudo mount -o remount,size=2G /run
-sudo muster backup now
-```
-
-If it still says so, the main machine has too little free memory for v1.7.0. The next version needs far less.
-
 From then on the main machine saves an encrypted backup in your own storage each day, and within
 an hour after you change settings. Nobody can read it without the recovery text. We cannot either,
 and Hosted never asks for it. Whoever has the text and can read your storage also has the keys of your
@@ -1063,6 +1056,27 @@ change the storage of the pool, or after you disconnect the pool from Hosted and
 still need the old text, so keep both for a week.
 
 If you set an expiry rule on the bucket, leave out `_muster-backup/`.
+
+### Too little free memory for a backup
+
+The pool's page says **The last try failed because the main machine had too little free memory**, and `sudo muster status`
+says `not enough free memory on this machine`. Jobs are not affected, and the last good backup stays.
+
+v1.7.0 makes the backup in `/run`, a folder in memory, and needs more than twice the size of the job history of the last
+30 days there. In our test a main machine with 4.7 GB of memory had too little for 20,000 jobs. On the main machine give
+the folder more room, then make a backup:
+
+```sh
+sudo mount -o remount,size=2G /run
+sudo muster backup now
+```
+
+**You should see:** `Backup of this main machine: last one` with the time of now, and soon the same time on the page.
+
+This holds until the main machine restarts. The next daily backup after a restart then fails and the page says so again:
+run both commands again.
+
+**If not:** the main machine has too little free memory for v1.7.0. The next version needs far less.
 
 ### What you need for the restore
 
