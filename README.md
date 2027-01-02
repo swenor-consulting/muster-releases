@@ -222,7 +222,7 @@ Use this when you're connecting repositories owned by a GitHub organization.
 
 **You should see:** **Waiting for you to finish setup on GitHub** while pending, then **Connected GitHub App** with the correct organization. An additional organization needs the local confirmation.
 
-**If not:** wait for a current check-in.
+**If not:** wait for a current check-in. To remove an organization, drain its work, remove only its entries in `scope.organizations` and `githubOrganizationApps` in the active pool file, run `sudo muster install`, then verify registrations are gone before changing the grant in GitHub.
 
 ### Remove a GitHub organization
 
@@ -240,8 +240,6 @@ From v1.7.0, you can remove an organization from a running pool on the website. 
 - **A job runs longer than 30 minutes:** the removal is undone and the organization stays. The page names the job size and the machine. Let the job finish, then remove the organization again.
 - **The website refuses:** the page says why, for example because it is the last organization of the pool, or because a machine with one of its runners is switched off. Turn that machine on or remove it first.
 - **The App at GitHub is already gone:** the removal still works. It waits for the last job and is not undone. Only a job size made with a version before v1.0.0, or one whose first install was cut off, still needs its App: the removal cannot finish without it. GitHub may list its job sizes as offline for some time; they do nothing.
-
-To do it by hand, or in a pool that was linked by hand, change the active pool file until it no longer names the organization. Keep a job size that other organizations use too. If a job size has `deploy` for one of the organization's repositories, delete that whole job size. Then run `sudo muster install`. It checks the file first; if it refuses a block that is now empty or unused, delete that block and run it again. The command does not wait for running jobs and can stop with an error while one runs; run it again when they have finished. Only when it has ended without an error and GitHub no longer lists the organization's runners of this pool, uninstall the App from it, if no other pool or program uses the App there. Delete the App only if nothing at all uses it: it can also serve an organization that stays.
 
 To connect the organization again, it needs a new App: use [Add GitHub organization](#add-github-organization). The website can do this only while an organization with an App made by Muster is left in the pool. Otherwise [add it by hand](#use-a-hand-made-organization-app); an App you made by hand can be used again.
 
@@ -921,9 +919,9 @@ Use an existing website pool with a current report that lists every machine. Sta
 4. Run the target `install` block on the main. Run the access and `join` blocks for each worker, one at a time, on the machines named on the page.
 5. Run the final `install` block on the main. When the main and all workers report v1.1.4 and are Ready, run `sudo /var/lib/muster-machine-add/muster-v1.1.4 status` on the main and run a fresh GitHub job. Use that verified target path if the final step warns it could not update the usual `muster` executable. The upgraded machines are set up for future website upgrades, subject to the limits above.
 
-Use fresh temporary access for each worker. Keep the file private and delete the main's original after each `join`. If a step stops, delete any remaining copies and withdraw unused access on the main with the target executable: `sudo /var/lib/muster-machine-add/muster-v1.1.4 upgrade-access --worker WORKER_NODE --withdraw`. Use the worker's exact node name. Follow [the recovery for upgrades by hand](#continue-an-upgrade-made-by-hand-with-install-and-join) before rerunning any step.
+Use fresh temporary access for each worker. Keep the file private and delete the main's original after each `join`. If a step stops, delete any remaining copies and withdraw unused access on the main with the target executable: `sudo /var/lib/muster-machine-add/muster-v1.1.4 upgrade-access --worker WORKER_NODE --withdraw`. Use the worker's exact node name. Follow [upgrade recovery](#recover-an-interrupted-upgrade) before rerunning any step.
 
-If a machine loses power during one of these steps, bring it back online and follow [the same section](#continue-an-upgrade-made-by-hand-with-install-and-join) too.
+If a machine loses power during a supported manual isolated Docker upgrade, bring it back online and rerun the same `install` or `join --kubeconfig` command with its original options.
 
 ## Uninstall the pool
 
@@ -993,11 +991,11 @@ This works whether the main machine, another machine or all of them lost power. 
 
 ### If the pool still runs v1.6.0 or older
 
-Use this if an upgrade to v1.3.1 or newer stopped and the pool still runs v1.6.0 or older. For an upgrade to an older version than v1.3.1, [get help](#watch-the-pool-and-solve-common-problems).
+Use this if an upgrade to v1.3.1, v1.4.0, v1.5.0, v1.6.0 or v1.7.0 stopped. If you were upgrading to an older version, [get help](#watch-the-pool-and-solve-common-problems).
 
-**Is a machine broken for good, is it the only one for isolated Docker, and does the pool have Docker job sizes?** Then [get help](#watch-the-pool-and-solve-common-problems) before you remove it. An upgrade to v1.6.0 or older cannot be finished in such a pool without that machine, and a new one cannot be added in the middle. The pool still runs jobs that do not need isolated Docker.
+**Is a machine broken for good, is it the only one for isolated Docker, and does the pool have Docker job sizes?** Then [get help](#watch-the-pool-and-solve-common-problems) before you remove it. An upgrade to v1.6.0 or older cannot be finished in such a pool without that machine, and a new one cannot be added in the middle. Until then, it is possible that no machine of the pool takes new jobs.
 
-First turn on every machine of the pool and wait until `sudo muster status` answers on the main machine. Then run the same `upgrade` command once more, or press the button if the page shows one. That is enough if the power failed during the main machine's own part. If an older program than that version refuses, run the command with the [verified program of that version](#verify-a-download-by-hand) instead, for example `sudo ./muster upgrade v1.6.0` in the directory where you verified it. If it prints a command that removes a broken machine, run that one with the same verified program too. If the command names a time, wait until then and run it again. If it says `recorded native upgrade: phase=control-agent`, let the jobs on the main machine finish, restart it and run the command again.
+First turn on every machine of the pool and wait until `sudo muster status` answers on the main machine. If you installed by hand and came from v1.1.5 or v1.2.1, use `sudo muster status --config FILE` with your pool file, also if the command prints only its usage. Then run the same `upgrade` command once more, or press the button if the page shows one. That is enough if the power failed during the main machine's own part. If an older program than that version refuses, run the command with the [verified program of that version](#verify-a-download-by-hand) instead, for example `sudo ./muster upgrade v1.6.0` in the directory where you verified it. If it prints a command that removes a broken machine, run that one with the same verified program too. If the command names a time, wait until then and run it again. If it says `recorded native upgrade: phase=control-agent`, let the jobs on the main machine finish, restart it and run the command again.
 
 The program of v1.6.0 and older cannot go on alone if the power failed during the part of another machine, or while the main machine restarted the program that signs stored files. Then the page shows two commands, or the program says for example `recover the interrupted worker upgrade on` or `recover the interrupted artifact signer on` and the name of a machine, or `recorded native upgrade: phase=artifact-signer`. In these cases go on with the program of v1.7.0:
 
@@ -1038,13 +1036,20 @@ The program of v1.6.0 and older cannot go on alone if the power failed during th
 
 ### Continue an upgrade made by hand with install and join
 
-This is only for an upgrade that you made step by step with `install` and `join --kubeconfig`, as [from v1.0.x to v1.1.4](#from-v10x-to-v114-upgrade-by-hand).
+Use this when the page says **Interrupted** or a by-hand step stops. Do not start another upgrade just to clear it.
 
 1. Keep both versions of the executable, the active pool file, worker settings and recorded phase.
 2. On the main, check [local status](#watch-the-pool-and-solve-common-problems) with the serving executable. Make sure the old upgrade process is no longer running. A recorded step does not prove it has exited.
-3. If a machine with isolated Docker lost power, wait until that machine and its k3s service are back. Was it a worker, and is the temporary access for its `join` used, expired, deleted or withdrawn? Then [get help](#watch-the-pool-and-solve-common-problems) first: Muster cannot make a new one while the step is open. Otherwise run the same command on it again with the same verified target program and its original options. If it asks you to run a command again, repeat exactly that one.
-4. For other states, use **Continue** or **Review the final upgrade step** only if the page offers it.
-5. If you use your own pool file and every machine is serving the target, run `install` once more on the main with the same verified target executable, pool file and install options. This lets Muster report the finished upgrade.
+3. Compare the step, machine and versions with the page. Follow the local recovery instructions for that exact state. For a by-hand upgrade, use **Continue** or **Review the final upgrade step** only if the page offers it for that state.
+4. After by-hand recovery, if you use your own pool file and every machine is serving the target, run `install` once more on the main with the same verified target executable, pool file and install options. This lets Muster report the finished upgrade. Wait for the next current report.
+
+If you were upgrading a machine with isolated Docker **by hand** with `install`
+or `join --kubeconfig`, not with `upgrade`, wait until that machine and its k3s
+service are back. Then run the same command on it again with the same verified
+target program and its original options. If it asks you to run a command again,
+repeat exactly that one.
+
+**You should see:** the expected version on Ready machines. Once the main reports completion, the website can show **Done**.
 
 **If not:** stop and [get help with redacted status](#watch-the-pool-and-solve-common-problems) if status only links back here, the old process may still be running, the API is offline or the instructions do not match. Don't clear the recorded step, run an older `install` or `join`, reuse a temporary credential or change membership to bypass a refusal.
 
