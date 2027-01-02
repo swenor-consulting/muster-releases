@@ -134,7 +134,9 @@ Use the executable which installed the pool or joined the machine for further ad
 
 ### Repeat an install that was refused or stopped
 
-From v1.7.0, if `sudo muster install` refuses something in your pool file, or stops halfway because of a power failure, correct the file if needed and run the short command again:
+**Is it the first install of a pool with a `store`, and did it stop halfway?** Then don't repeat it: [get help](#watch-the-pool-and-solve-common-problems) first.
+
+In all other cases, from v1.7.0, if `sudo muster install` refuses something in your pool file, or stops halfway because of a power failure, correct the file if needed and run the short command again:
 
 ```sh
 sudo muster install
@@ -142,7 +144,7 @@ sudo muster install
 
 It goes on with the pool file and options of that install and prints the path of the file it uses. If the refused install had not yet begun to apply its settings, it uses those of the last finished install. Run it with the version that is installed: another version changes nothing and prints the full command for it.
 
-**If not:** if the printed path is not the file you corrected, run your original command again with its `--config` and its other options. If the very first install of the pool stopped and the short command has nothing to go on with, run the original command again with the same program file. If that pool has a `store`, don't: [get help](#watch-the-pool-and-solve-common-problems) first. For a machine added on the website, use [the next section](#continue-an-interrupted-hosted-setup).
+**If not:** if the printed path is not the file you corrected, run your original command again with its `--config` and its other options. If the very first install of the pool stopped and the short command has nothing to go on with, run the original command again with the same program file. For a machine added on the website, use [the next section](#continue-an-interrupted-hosted-setup).
 
 ### Continue an interrupted Hosted setup
 
@@ -237,7 +239,7 @@ From v1.7.0, you can remove an organization from a running pool on the website. 
 - **The website refuses:** the page says why, for example because it is the last organization of the pool, or because a machine with one of its runners is switched off. Turn that machine on or remove it first.
 - **The App at GitHub is already gone:** the removal still works. It waits for the last job and is not undone. Only a job size made with a version before v1.0.0, or one whose first install was cut off, still needs its App: the removal cannot finish without it. GitHub may list its job sizes as offline for some time; they do nothing.
 
-To do it by hand, or in a pool that was linked by hand, remove the organization from `scope.organizations`, its entry from `githubOrganizationApps` and its name or entry everywhere else in the active pool file. Keep the rest of such a line: a job size that names the organization, for example in `projectPriority`, can also serve the others. Then run `sudo muster install`. This does not wait for running jobs and can stop with an error while one runs; run it again when they have finished. Only when it has ended without an error and GitHub no longer lists the organization's runners of this pool, uninstall the App from it, if no other pool or program uses the App there. Delete the App only if nothing at all uses it: it can also serve an organization that stays.
+To do it by hand, or in a pool that was linked by hand, remove the organization from `scope.organizations`, its entry from `githubOrganizationApps` and its name or entry everywhere else in the active pool file. Keep the rest of such a line: a job size that names the organization, for example in `projectPriority`, can also serve the others. Delete a `projectPriority` that would be empty, because Muster refuses an empty one. Then run `sudo muster install`. This does not wait for running jobs and can stop with an error while one runs; run it again when they have finished. Only when it has ended without an error and GitHub no longer lists the organization's runners of this pool, uninstall the App from it, if no other pool or program uses the App there. Delete the App only if nothing at all uses it: it can also serve an organization that stays.
 
 To connect the organization again, it needs a new App: use [Add GitHub organization](#add-github-organization). The website can do this only while an organization with an App made by Muster is left in the pool. Otherwise [add it by hand](#use-a-hand-made-organization-app); an App you made by hand can be used again.
 
@@ -976,7 +978,7 @@ This works whether the main machine, another machine or all of them lost power. 
 
 - **The command says** `read serving executable`**:** the main machine has only just started. Wait a minute and run it again.
 - **A machine is still off:** Muster names it and waits 5 minutes. Turn it on, then run the command again.
-- **A machine is broken for good:** keep it off. Do not remove a machine that can still be switched on. The command above waits 5 minutes for it and then prints the command that removes it. Run that one, then the same upgrade command again. If it says the machine must have been away for at least 5 minutes, try again after a minute. If a job was running on it, the command prints one more command for that; run it and try again after a minute.
+- **A machine is broken for good:** keep it off. Do not remove a machine that can still be switched on. The command above waits 5 minutes for it and then prints the command that removes it. Run that one with the same program as the upgrade: if you used `./muster-vX.Y.Z`, write that where the printed command says `muster`. Then run the same upgrade command again. If it says the machine must have been away for at least 5 minutes, try again after a minute. If a job was running on it, the command prints one more command for that; run it and try again after a minute.
 - **Muster names a time:** a machine may still be loading the new version. The upgrade waits for that, at most 15 minutes. If the command ended with `run the same upgrade command again after` and a time, run it again then.
 - **A newer version is out:** ask for that one. Muster first finishes the interrupted version (step 1 of 2), then goes on to the newer one by itself (step 2 of 2). Keep all machines on until both are done.
 
@@ -991,7 +993,7 @@ This works whether the main machine, another machine or all of them lost power. 
 
 Use this if an upgrade to v1.3.1 or newer stopped and the pool still runs v1.6.0 or older. For an upgrade to an older version than v1.3.1, [get help](#watch-the-pool-and-solve-common-problems).
 
-First turn on every machine of the pool and wait until `sudo muster status` answers on the main machine. Then run the same `upgrade` command once more, or press the button if the page shows one. That is enough if the power failed during the main machine's own part. If an older program than that version refuses, run the command with the [verified program of that version](#verify-a-download-by-hand) instead, for example `sudo ./muster upgrade v1.6.0` in the directory where you verified it. If the command names a time, wait until then and run it again. If it says `recorded native upgrade: phase=control-agent`, let the jobs on the main machine finish, restart it and run the command again.
+First turn on every machine of the pool and wait until `sudo muster status` answers on the main machine. Then run the same `upgrade` command once more, or press the button if the page shows one. That is enough if the power failed during the main machine's own part. If an older program than that version refuses, run the command with the [verified program of that version](#verify-a-download-by-hand) instead, for example `sudo ./muster upgrade v1.6.0` in the directory where you verified it. If it prints a command that removes a broken machine, run that one with the same verified program too. If the command names a time, wait until then and run it again. If it says `recorded native upgrade: phase=control-agent`, let the jobs on the main machine finish, restart it and run the command again.
 
 The program of v1.6.0 and older cannot go on alone if the power failed during the part of another machine, or while the main machine restarted the program that signs stored files. Then the page shows two commands, or the program says for example `recover the interrupted worker upgrade on` or `recover the interrupted artifact signer on` and the name of a machine, or `recorded native upgrade: phase=artifact-signer`. In these cases go on with the program of v1.7.0:
 
@@ -1036,7 +1038,7 @@ This is only for an upgrade that you made step by step with `install` and `join 
 
 1. Keep both versions of the executable, the active pool file, worker settings and recorded phase.
 2. On the main, check [local status](#watch-the-pool-and-solve-common-problems) with the serving executable. Make sure the old upgrade process is no longer running. A recorded step does not prove it has exited.
-3. If a machine with isolated Docker lost power, wait until that machine and its k3s service are back. Then run the same command on it again with the same verified target program and its original options. If it asks you to run a command again, repeat exactly that one.
+3. If a machine with isolated Docker lost power, wait until that machine and its k3s service are back. Then run the same command on it again with the same verified target program and its original options. If it asks you to run a command again, repeat exactly that one. If the temporary access for that `join` is already deleted or withdrawn, Muster cannot make a new one while the step is open: [get help](#watch-the-pool-and-solve-common-problems) first.
 4. For other states, use **Continue** or **Review the final upgrade step** only if the page offers it.
 5. If you use your own pool file and every machine is serving the target, run `install` once more on the main with the same verified target executable, pool file and install options. This lets Muster report the finished upgrade.
 
