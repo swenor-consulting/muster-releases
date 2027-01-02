@@ -974,7 +974,7 @@ Use this after a power failure or a restart during an upgrade, or when the page 
    Replace `vX.Y.Z` with the version you were upgrading to. No other options are needed.
 3. Follow it with `sudo muster status`.
 
-This works whether the main machine, another machine or all of them lost power. Jobs on machines that stayed on keep running. If another machine restarts while the main machine stays on, the upgrade names it and stops: run the command once more when it is back.
+This works whether the main machine, another machine or all of them lost power. GitHub jobs on machines that stayed on keep running. API jobs and commands started with `muster run` may be stopped; start them again afterwards. If another machine restarts while the main machine stays on, the upgrade names it and stops: run the command once more when it is back.
 
 - **The command says** `read serving executable`**:** the main machine has only just started. Wait a minute and run it again.
 - **A machine is still off:** Muster names it and waits 5 minutes. Turn it on, then run the command again.
